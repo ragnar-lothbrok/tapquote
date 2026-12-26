@@ -2,22 +2,22 @@
 
 A price form for shops that make things to order: cakes, gift hampers, painting, events, websites and so on.
 
-Your customer picks what they want and sees the price change as they go. When they are done, WhatsApp opens with the order written out, and they send it to you. It works on any website, needs no server, and collects no data.
+Your customer picks what they want and sees the price change as they go. When they are done, WhatsApp opens with the order written out, and they send it to you. It works on any website where you can add a script, needs no server, and collects no data.
 
 **[Try the samples](https://ragnar-lothbrok.github.io/tapquote/)** · **[Make your own form](https://ragnar-lothbrok.github.io/tapquote/editor.html)**
 
 ## Quick start for shop owners
 
-You do not need to write code.
+It is free, and all you need to begin is a WhatsApp number. There is nothing to install, no account to make and no code to write.
 
 1. Open the [editor](https://ragnar-lothbrok.github.io/tapquote/editor.html) and choose the sample closest to your work.
 2. Type your shop name and your WhatsApp number. Start the number with the country code. For India that is 91 and then your 10 digits.
-3. Change the questions, options and prices. The preview shows what customers will see.
-4. Press **Copy code for my website** and paste it into your page where the form should appear. In WordPress, use a "Custom HTML" block. Some site builders allow scripts only on paid plans.
-5. No website? Press **Download a ready page**. You get one file that you can upload to any web host.
-6. Send yourself a test order before you share the link.
-
-Your work is saved only in the browser you used. Press **Save the JSON file** to keep a copy, and open that file in the editor when prices change.
+3. Change the questions, options and prices to your own. The preview shows what customers will see.
+4. Try it in the preview: fill it in and send yourself a test order.
+5. Put it where customers can find it:
+   - **You have a website.** Press **Copy code for my website**. Open the page where you want the form, and paste the code there. In WordPress, add a "Custom HTML" block and paste into that. Some website builders allow this only on paid plans. If someone else looks after your website, send them the code.
+   - **You do not have a website.** Press **Download a ready page**. This saves your form as one file, `price-form.html`. You can open it on your own computer to look at it, but customers cannot see it until it is put online. Someone who makes websites can do that for you, and will give you a link to share on WhatsApp or Instagram.
+6. Press **Save a copy of my form** and keep the file safe. Your work is otherwise saved only in the browser you used. When your prices change, choose that file under **Or open a saved file**, change the prices, and repeat step 5.
 
 **Always check the price before you accept an order.** The message is ordinary text on the customer's phone, and they can edit it before sending. Treat it as a request, not a bill.
 
@@ -47,15 +47,58 @@ You can also put the config inside the tag, which is what the editor's code does
 Or call it yourself:
 
 ```js
-const form = TapQuote.mount(document.querySelector('#shop'), config);
+const form = TapQuote.mount(document.querySelector('#shop'), config, { language: 'hi' });
+form.result();                   // the current price, see below
 form.update(newConfig);          // keeps the answers
 form.update(newConfig, { reset: true });
 form.destroy();
 ```
 
-`TapQuote.validate(config)` returns `{ errors, warnings }`, and `TapQuote.price(config, answers)` returns the price without showing anything.
+The third argument is optional. `language` is the language to start in; without it, the form uses the config's `language`.
 
-When a customer taps the WhatsApp button, the page gets a `tapquote:send` event with the total. It means the button was tapped. Nobody can tell from the page whether the message was sent.
+`TapQuote.validate(config)` returns `{ errors, warnings }`. `TapQuote.price(config, answers)` works out a price without showing anything. Validate the config first, because `price` expects a correct one.
+
+### Amounts are in paise or cents
+
+**Prices in the config file are in rupees, but every amount you get back is a whole number of paise.** ₹850 comes back as `85000`. Divide by 100 before you show it. The same goes for cents. A few currencies differ: yen has no smaller unit, so ¥850 is `850`, and Kuwaiti dinar has three decimal places, so divide by 1000.
+
+```js
+// Using the sample config further down
+const r = TapQuote.price(config, { size: 'one' });
+r.total;        // 85000, which is ₹850
+r.total / 100;  // 850
+```
+
+`form.result()` returns the same kind of object for what the customer has filled in so far, or `null` if the config is wrong or the order is too large to price.
+
+| In the result | Meaning |
+| --- | --- |
+| `total` | The price, in paise or cents |
+| `low`, `high` | The estimate range, in paise or cents. Both equal `total` if there is no range. |
+| `subtotal`, `discount` | The price before discounts, and the amount taken off, in paise or cents |
+| `estimate` | `true` if the shop marked the price as an estimate |
+| `complete` | `true` if every required answer is there and valid |
+| `problems` | What is missing or wrong, each with its `field` and a `code` |
+| `lines` | The breakdown, each with a `kind` and an `amount` in paise or cents |
+
+### Knowing when a customer taps send
+
+The page gets a `tapquote:send` event when a customer taps the WhatsApp button on a complete form.
+
+```js
+document.addEventListener('tapquote:send', (e) => {
+  const { total, low, high, currency } = e.detail;
+  console.log(total / 100, currency);  // 850 'INR'
+});
+```
+
+| In `detail` | Meaning |
+| --- | --- |
+| `total` | The price, in paise or cents: `85000` for ₹850 |
+| `low`, `high` | The estimate range, in paise or cents. Both equal `total` if there is no range. |
+| `currency` | The currency code, such as `INR` |
+
+It means the button was tapped. Nobody can tell from the page whether the message was sent.
 
 To host the script yourself, copy `dist/tapquote.min.js` to your site. It is 50 KB, or 19 KB with gzip.
 
@@ -105,17 +148,23 @@ The [templates](templates) folder has five full examples. The file is only read 
 
 Every question has `id`, `type` and `label`. It can also have `help`, `required` and `showIf`.
 
+Every option and box item has `id` and `label`. It can also have `price`, `showIf`, and `help`, which is a small note shown under its name.
+
 | Type | The customer | Settings |
 | --- | --- | --- |
 | `choice` | picks one option | `options`, `default` |
 | `multi` | picks any number of options | `options`, `min`, `max`, `default` |
-| `quantity` | enters a number, from 1 upwards unless you set `min` | `min`, `max`, `step`, `unit`, `unitOne`, `default`, `price` |
+| `quantity` | enters a whole number, from 1 upwards unless you set `min` | `min`, `max`, `step`, `unit`, `unitOne`, `default`, `price` |
 | `size` | enters a size, or length and width with `"dimensions": true` | the same as `quantity` |
 | `box` | fills a box from a list of items | `items`, each with its own `price` and `max`, and `min` and `max` for the whole box |
 | `text` | writes something | `maxLength`, `multiline`, `placeholder`, `price` |
 | `date` | picks a date | none |
 
 `unit` is a word such as `guests`, and `unitOne` is the word for one, such as `guest`.
+
+A quantity must be a whole number unless you set `step`. With `"step": 0.5` a customer can order 1.5. Steps are counted from `min`, or from zero if there is no `min`. A size can have up to three decimal places unless you set `step`.
+
+A form can have up to 60 questions, 100 options or items in each question, and 30 discounts.
 
 Add `"extra": true` to a question, such as delivery, to charge it at the very end. Extras are not multiplied, not discounted, and do not count towards a discount.
 
@@ -202,6 +251,8 @@ The same setting changes the built-in wording, for example `"strings": { "en": {
 
 ## Working on it
 
+You need Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24. The tests use jsdom, which does not support the others.
+
 ```
 npm ci
 npm run build    # writes dist/tapquote.min.js
@@ -210,6 +261,17 @@ npm run serve    # http://127.0.0.1:4187/
 ```
 
 The widget is in `src`, the editor in `site/editor.js`. Commit `dist` with your change; the workflow checks that it matches.
+
+### Publishing a version
+
+The script address in this README and in the code the editor copies points to a version tag, so **that tag must exist or copied code will not load**. The first one is `v0.1.0`.
+
+1. Set the same version in `package.json`, `src/index.js`, `scripts/build.mjs` and the script address above.
+2. Run `npm run build` and `npm test`, commit, and push `main`.
+3. Create the tag and push it: `git tag v0.1.0`, then `git push origin v0.1.0`.
+4. Open the script address in a browser to check that it loads, and try the code from the editor on a test page.
+
+Do not move a tag once it is published, because shops may already be using it.
 
 ## Licence
 

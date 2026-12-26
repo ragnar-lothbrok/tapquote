@@ -395,10 +395,10 @@ function draw() {
       h('div', null, button('Add a discount', () => change(() => { cfg.discounts = [...(cfg.discounts || []), { percent: 10, when: { subtotalAtLeast: 1000 } }]; })))),
     h('h3', null, 'Estimate'), tick('The price is only an estimate', !!cfg.estimate, (on) => change(() => { if (on) cfg.estimate = { below: 10, above: 10 }; else delete cfg.estimate; })),
     isObj(cfg.estimate) && h('div', { class: 'two' }, number('Could be lower by %', cfg.estimate, 'below'), number('Could be higher by %', cfg.estimate, 'above'), number(`Round the range to (${cfg.currency})`, cfg.estimate, 'roundTo'))),
-    card('Put it on your site', h('p', { class: 'tip' }, 'If you have a website, copy the code and paste it into a page. If you do not, download the page and upload that one file to any web host.'),
+    card('Put it on your site', h('p', { class: 'tip' }, 'If you have a website, copy the code and paste it into the page where the form should appear. If you do not, download a ready page. Customers can see it once someone puts that file online for you.'),
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn main', onclick: guarded(copyEmbed) }, 'Copy code for my website'),
         h('button', { type: 'button', class: 'btn', onclick: guarded(async () => download('price-form.html', 'text/html', await wholePage())) }, 'Download a ready page'),
-        h('button', { type: 'button', class: 'btn', onclick: guarded(() => download('tapquote.json', 'application/json', `${JSON.stringify(cfg, null, 2)}\n`)) }, 'Save the JSON file')),
+        h('button', { type: 'button', class: 'btn', onclick: guarded(() => download('tapquote.json', 'application/json', `${JSON.stringify(cfg, null, 2)}\n`)) }, 'Save a copy of my form')),
       h('textarea', { id: 'code', class: 'code', rows: 8, readonly: true, hidden: true, 'aria-label': 'Code for your website', style: 'margin-top:12px' }),
       h('details', { class: 'more' }, h('summary', null, 'Edit the JSON yourself'), json, h('p', { class: 'tools' }, button('Use this JSON', () => useJson(json.value, 'JSON applied.'))))),
   );

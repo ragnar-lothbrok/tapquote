@@ -193,3 +193,30 @@ test('one script tag with the config inside, or a link to a file', async () => {
   const d = await go(`<script src="${src}">{ oops }</script>`);
   assert.match(d.querySelector('body > div > div').shadowRoot.textContent, /not valid JSON/);
 });
+
+test('the examples in the README are true', () => {
+  const readme = readFileSync('README.md', 'utf8');
+  const cfg = JSON.parse(readme.split('## The config file')[1].match(/```json\n([^]*?)```/)[1]);
+  assert.equal(win.TapQuote.price(cfg, { size: 'one' }).total, 85000);
+  const f = mount({ ...cfg, estimate: { below: 10, above: 20 } }, { language: 'hi' });
+  assert.equal(f.$('.w').lang, 'hi');
+  assert.equal(f.result().complete, false);
+  f.$('input[value=one]').click();
+  assert.equal(f.result().total, 85000);
+  let detail;
+  doc.addEventListener('tapquote:send', (e) => { detail = e.detail; });
+  press(f.$('a.go'));
+  assert.deepEqual({ ...detail }, { total: 85000, low: 76500, high: 102000, currency: 'INR' });
+  const half = config([qty('n', { step: 0.5, min: 0.5, price: 10 })]);
+  assert.equal(win.TapQuote.price(half, { n: '1.5' }).total, 1500);
+  assert.equal(win.TapQuote.price(config([qty('n', { price: 10 })]), { n: '1.5' }).problems[0].code, 'whole');
+  f.update({ ...cfg, title: '' });
+  assert.equal(f.result(), null);
+});
+
+test('the version is the same everywhere', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(win.TapQuote.version, version);
+  assert.ok(lib.startsWith(`/*! tapquote ${version} `));
+  assert.ok(readFileSync('README.md', 'utf8').includes(`tapquote@v${version}/dist/`));
+});
