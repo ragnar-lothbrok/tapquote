@@ -99,3 +99,19 @@ test('a shop can add a language or change words in its own file', () => {
   assert.match(message(c, r, speaker(c, 'en')).text, /\*You pay: ₹10\*/);
   assert.equal(speaker(c, 'fr').t('copy'), 'Copy', 'missing words fall back to English');
 });
+
+test('a question mark is not followed by a colon', () => {
+  const c = config([choice('a', [opt('x', 5, { label: 'Shop' })], { label: 'What do you need?' })]);
+  const m = message(c, run(c, { a: 'x' }), speaker(c)).text;
+  assert.match(m, /- What do you need\? Shop\n/);
+  assert.match(m, /- What do you need\? Shop: ₹5/);
+});
+
+test('one guest, two guests', () => {
+  const f = qty('n', { unit: 'guests', unitOne: 'guest', price: 5 });
+  const c = config([f]);
+  const s = speaker(c);
+  assert.match(message(c, run(c, { n: 1 }), s).text, /- n: 1 guest\n[^]*\(1 guest × ₹5\)/);
+  assert.match(message(c, run(c, { n: 2 }), s).text, /- n: 2 guests\n/);
+  assert.equal(s.tag(f.price, f, c.fields), '₹5 per guest');
+});

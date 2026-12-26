@@ -16,8 +16,8 @@
         { "id": "landing", "label": { "en": "One-page site", "hi": "एक पेज की साइट" }, "price": 7000 }
       ]
     },
-    { "id": "pages", "type": "quantity", "required": true, "min": 1, "max": 60, "default": 5, "label": { "en": "Number of pages", "hi": "कितने पेज" }, "unit": { "en": "pages", "hi": "पेज" }, "price": { "mode": "slab", "tiers": [{ "upTo": 5, "rate": 1500 }, { "upTo": 15, "rate": 1200 }, { "rate": 900 }] }, "showIf": { "field": "kind", "not": "landing" } },
-    { "id": "products", "type": "quantity", "min": 0, "max": 1000, "step": 10, "label": { "en": "Products to add for you", "hi": "कितने प्रोडक्ट हम जोड़ें" }, "help": { "en": "In steps of 10", "hi": "10 के अंतर में" }, "unit": { "en": "products", "hi": "प्रोडक्ट" }, "price": 40, "showIf": { "field": "kind", "is": "shop" } },
+    { "id": "pages", "type": "quantity", "required": true, "min": 1, "max": 60, "default": 5, "label": { "en": "Number of pages", "hi": "कितने पेज" }, "unit": { "en": "pages", "hi": "पेज" }, "unitOne": { "en": "page", "hi": "पेज" }, "price": { "mode": "slab", "tiers": [{ "upTo": 5, "rate": 1500 }, { "upTo": 15, "rate": 1200 }, { "rate": 900 }] }, "showIf": { "field": "kind", "not": "landing" } },
+    { "id": "products", "type": "quantity", "min": 0, "max": 1000, "step": 10, "label": { "en": "Products to add for you", "hi": "कितने प्रोडक्ट हम जोड़ें" }, "help": { "en": "In steps of 10", "hi": "10 के अंतर में" }, "unit": { "en": "products", "hi": "प्रोडक्ट" }, "unitOne": { "en": "product", "hi": "प्रोडक्ट" }, "price": 40, "showIf": { "field": "kind", "is": "shop" } },
     {
       "id": "features", "type": "multi", "label": { "en": "Features", "hi": "सुविधाएँ" },
       "options": [

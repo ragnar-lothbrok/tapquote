@@ -1,6 +1,7 @@
 // Builds the summary and the WhatsApp link.
 import { cleanPhone } from './validate.js';
 import { cleanText } from './price.js';
+import { pair } from './words.js';
 
 // WhatsApp does not publish a length limit for wa.me links. Very long links can fail
 // in some browsers and apps, so the link is kept to this many characters once encoded.
@@ -18,7 +19,7 @@ function build(cfg, result, s, level) {
     let a = oneLine(s.answer(x));
     // Quotes make it clear which words the customer typed.
     if (x.field.type === 'text') a = `“${level >= 2 ? cut(a, 80) : a}”`;
-    return `- ${oneLine(s.say(x.field.label))}: ${a}`;
+    return `- ${pair(oneLine(s.say(x.field.label)), a)}`;
   });
   const tail = [];
   if (level < 1 && result.lines.length) {

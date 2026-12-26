@@ -29,7 +29,7 @@
       ]
     },
     { "id": "card", "type": "text", "label": { "en": "Message for the card", "hi": "कार्ड पर संदेश" }, "help": { "en": "A printed card costs ₹20 per hamper.", "hi": "छपा हुआ कार्ड ₹20 प्रति हैंपर।" }, "maxLength": 160, "multiline": true, "price": 20 },
-    { "id": "count", "type": "quantity", "required": true, "default": 1, "min": 1, "max": 500, "label": { "en": "Number of hampers", "hi": "कितने हैंपर" }, "unit": { "en": "hampers", "hi": "हैंपर" }, "price": { "multiply": "answer" } },
+    { "id": "count", "type": "quantity", "required": true, "default": 1, "min": 1, "max": 500, "label": { "en": "Number of hampers", "hi": "कितने हैंपर" }, "unit": { "en": "hampers", "hi": "हैंपर" }, "unitOne": { "en": "hamper", "hi": "हैंपर" }, "price": { "multiply": "answer" } },
     {
       "id": "delivery", "type": "choice", "required": true, "default": "pickup", "extra": true,
       "label": { "en": "Delivery", "hi": "डिलीवरी" },

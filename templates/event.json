@@ -16,7 +16,7 @@
         { "id": "office", "label": { "en": "Office party", "hi": "ऑफ़िस पार्टी" } }
       ]
     },
-    { "id": "guests", "type": "quantity", "required": true, "min": 20, "max": 500, "default": 50, "label": { "en": "Number of guests", "hi": "मेहमानों की संख्या" }, "unit": { "en": "guests", "hi": "मेहमान" } },
+    { "id": "guests", "type": "quantity", "required": true, "min": 20, "max": 500, "default": 50, "label": { "en": "Number of guests", "hi": "मेहमानों की संख्या" }, "unit": { "en": "guests", "hi": "मेहमान" }, "unitOne": { "en": "guest", "hi": "मेहमान" } },
     {
       "id": "food", "type": "choice", "label": { "en": "Food", "hi": "खाना" },
       "options": [

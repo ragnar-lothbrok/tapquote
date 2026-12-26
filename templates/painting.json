@@ -34,7 +34,7 @@
         { "id": "damp", "label": { "en": "Damp patch treatment", "hi": "सीलन का इलाज" }, "price": 1800 }
       ]
     },
-    { "id": "doors", "type": "quantity", "min": 0, "max": 40, "label": { "en": "Doors to paint", "hi": "कितने दरवाज़े रंगने हैं" }, "unit": { "en": "doors", "hi": "दरवाज़े" }, "price": 650 },
+    { "id": "doors", "type": "quantity", "min": 0, "max": 40, "label": { "en": "Doors to paint", "hi": "कितने दरवाज़े रंगने हैं" }, "unit": { "en": "doors", "hi": "दरवाज़े" }, "unitOne": { "en": "door", "hi": "दरवाज़ा" }, "price": 650 },
     {
       "id": "home", "type": "choice", "required": true, "default": "empty", "label": { "en": "Is the home empty?", "hi": "क्या घर खाली है?" },
       "options": [

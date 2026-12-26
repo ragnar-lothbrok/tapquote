@@ -109,11 +109,13 @@ Every question has `id`, `type` and `label`. It can also have `help`, `required`
 | --- | --- | --- |
 | `choice` | picks one option | `options`, `default` |
 | `multi` | picks any number of options | `options`, `min`, `max`, `default` |
-| `quantity` | enters a number, from 1 upwards unless you set `min` | `min`, `max`, `step`, `unit`, `default`, `price` |
-| `size` | enters a size, or length and width with `"dimensions": true` | `min`, `max`, `step`, `unit`, `default`, `price` |
+| `quantity` | enters a number, from 1 upwards unless you set `min` | `min`, `max`, `step`, `unit`, `unitOne`, `default`, `price` |
+| `size` | enters a size, or length and width with `"dimensions": true` | the same as `quantity` |
 | `box` | fills a box from a list of items | `items`, each with its own `price` and `max`, and `min` and `max` for the whole box |
 | `text` | writes something | `maxLength`, `multiline`, `placeholder`, `price` |
 | `date` | picks a date | none |
+
+`unit` is a word such as `guests`, and `unitOne` is the word for one, such as `guest`.
 
 Add `"extra": true` to a question, such as delivery, to charge it at the very end. Extras are not multiplied, not discounted, and do not count towards a discount.
 

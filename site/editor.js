@@ -270,7 +270,7 @@ function fieldEditor(f, i) {
     h('div', { class: 'in' }, name, text('Help text', f, 'help', { max: 500 }),
       flag('The customer must answer this', f, 'required'),
       sized && h('div', { class: 'two' }, number('Smallest', f, 'min'), number('Largest', f, 'max'), number('In steps of', f, 'step'), !f.dimensions && number('Starts at', f, 'default')),
-      sized && text('Unit, such as guests or sq ft', f, 'unit', { max: 40 }),
+      sized && h('div', { class: 'two' }, text('Unit, such as guests', f, 'unit', { max: 40 }), text('For one, such as guest', f, 'unitOne', { max: 40 })),
       f.type === 'size' && tick('Ask for length and width', !!f.dimensions, (on) => change(() => { if (on) { f.dimensions = true; delete f.default; } else delete f.dimensions; })),
       sized && priceEditor(f, f, 'field'),
       counts && h('div', { class: 'two' }, number('Pick at least', f, 'min', { step: 1 }), number('Pick at most', f, 'max', { step: 1 })),

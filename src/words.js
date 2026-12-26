@@ -6,6 +6,9 @@ import { dec, sub, toText, moneyFormatter, toMinor, currencyDigits } from './mon
 export const languages = { en, hi };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+/** "Size: 1 kg", but "What do you need? Online shop" when the question has its own punctuation. */
+export const pair = (label, value) => `${label}${/[?:!।]$/.test(label) ? '' : ':'} ${value}`;
+
 /** Everything needed to speak one language for one shop. */
 export function speaker(cfg, lang) {
   const main = cfg.language || 'en';
@@ -39,7 +42,8 @@ export function speaker(cfg, lang) {
     return d.s > digits ? new Intl.NumberFormat(locale, { style: 'currency', currency: cfg.currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: 6 }).format(x)
       : money(Number(toMinor(d, digits)));
   };
-  const unit = (f) => say(f && f.unit);
+  /** "guests", or "guest" for exactly one if the shop gave that word. */
+  const unit = (f, n) => (f ? (Number(n) === 1 && say(f.unitOne)) || say(f.unit) : '');
   const change = (factor) => {
     const pct = toText(sub({ n: dec(factor).n * 100n, s: dec(factor).s }, dec(100)));
     return pct.startsWith('-') ? `−${num(pct.slice(1))}%` : `+${num(pct)}%`;
@@ -50,14 +54,14 @@ export function speaker(cfg, lang) {
     if (p === undefined || p === 0) return '';
     if (typeof p === 'number') {
       if (f.type === 'box') return t('each', { price: major(p) });
-      if (f.type === 'quantity' || f.type === 'size') return t('perUnit', { price: major(p), unit: unit(f) || t('unit') });
+      if (f.type === 'quantity' || f.type === 'size') return t('perUnit', { price: major(p), unit: unit(f, 1) || t('unit') });
       // When every choice has its own price, "₹450" reads better than "+₹450".
       const plain = f.type === 'choice' && f.required && f.options.every((o) => typeof o.price === 'number' && o.price > 0);
       return `${plain ? '' : '+'}${major(p)}`;
     }
     if (p.multiply !== undefined) return p.multiply === 'answer' || p.multiply === 1 ? '' : change(p.multiply);
     const target = p.of ? fields.find((x) => x.id === p.of) : f;
-    const u = unit(target) || t('unit');
+    const u = unit(target, 1) || t('unit');
     if (p.perUnit !== undefined) return p.perUnit === 0 ? '' : t('perUnit', { price: major(p.perUnit), unit: u });
     return t('from', { price: t('perUnit', { price: major(Math.min(...p.tiers.map((x) => x.rate))), unit: u }) });
   };
@@ -72,11 +76,11 @@ export function speaker(cfg, lang) {
     if (l.kind === 'base') return { label: say(l.label), detail: '' };
     if (l.kind === 'minimum') return { label: t('minimumCharge'), detail: '' };
     if (l.kind === 'discount') return { label: say(l.discount.label) || offer(l.discount), detail: l.discount.label ? offer(l.discount) : '' };
-    const label = l.option ? `${say(l.field.label)}: ${say(l.option.label)}` : say(l.field.label);
+    const label = l.option ? pair(say(l.field.label), say(l.option.label)) : say(l.field.label);
     let detail = '';
     if (l.kind === 'multiplier') detail = l.byAnswer ? `× ${num(l.factor)}` : change(l.factor);
     else if (l.units !== undefined) {
-      const u = unit(l.unitField);
+      const u = unit(l.unitField, l.units);
       detail = `${num(l.units)}${u ? ` ${u}` : ''}${l.rate !== undefined ? ` × ${major(l.rate)}` : ''}`;
     }
     return { label, detail };
@@ -90,7 +94,7 @@ export function speaker(cfg, lang) {
       return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d));
     }
     if (f.type === 'quantity' || f.type === 'size') {
-      const u = unit(f);
+      const u = unit(f, toText(v.units));
       const n = `${num(toText(v.units))}${u ? ` ${u}` : ''}`;
       return v.sides ? `${v.sides.map((s) => num(toText(s))).join(' × ')} = ${n}` : n;
     }

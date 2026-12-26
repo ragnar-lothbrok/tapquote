@@ -17,8 +17,8 @@ const COMMON = ['id', 'type', 'label', 'help', 'required', 'showIf'];
 const FIELD_KEYS = {
   choice: ['options', 'default', 'extra'],
   multi: ['options', 'default', 'min', 'max', 'extra'],
-  quantity: ['min', 'max', 'step', 'default', 'unit', 'price', 'extra'],
-  size: ['min', 'max', 'step', 'default', 'unit', 'price', 'dimensions', 'extra'],
+  quantity: ['min', 'max', 'step', 'default', 'unit', 'unitOne', 'price', 'extra'],
+  size: ['min', 'max', 'step', 'default', 'unit', 'unitOne', 'price', 'dimensions', 'extra'],
   text: ['maxLength', 'multiline', 'price', 'placeholder', 'extra'],
   date: [],
   box: ['items', 'min', 'max', 'extra'],
@@ -321,6 +321,7 @@ export function validate(cfg) {
           && ((f.min !== undefined && f.default < f.min) || (f.max !== undefined && f.default > f.max))) err(`${path}.default`, 'This is outside "min" and "max".');
       }
       text(f.unit, `${path}.unit`, { optional: true, max: 40 });
+      text(f.unitOne, `${path}.unitOne`, { optional: true, max: 40 });
       bool(f.dimensions, `${path}.dimensions`);
       if (isObj(f.price) && own(f.price, 'of')) err(`${path}.price.of`, 'Leave "of" out here. The price already uses this question\'s own number.');
       else price(f.price, `${path}.price`, f, 'field');

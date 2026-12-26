@@ -38,7 +38,7 @@ textarea.in{min-height:84px;resize:vertical;display:block}
 .step button:disabled{opacity:.35;cursor:default}
 .step .in{width:84px;text-align:center;padding:8px 4px;min-height:44px}
 .box .o{flex-wrap:wrap;cursor:default}
-.box .o .n{flex:1 1 130px}
+.box .o .n{flex:1 1 100px}
 .box .step .in{width:48px}
 .box .p{max-width:none;display:block;text-align:start}
 .prog{font-size:.9375em;margin-top:8px;font-weight:600}
