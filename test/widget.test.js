@@ -1,0 +1,195 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { config, opt, choice, qty } from './helpers.js';
+
+const lib = readFileSync('dist/tapquote.min.js', 'utf8');
+const load = (n) => JSON.parse(readFileSync(`templates/${n}.json`, 'utf8'));
+let win;
+let doc;
+let logs;
+
+function page(html = '<main id="m"></main>', runLib = true) {
+  const virtualConsole = new VirtualConsole();
+  logs = [];
+  virtualConsole.on('error', (...a) => logs.push(a.join(' ')));
+  virtualConsole.on('jsdomError', (e) => { if (!/not implemented/i.test(e.message)) logs.push(e.message); });
+  win = new JSDOM(`<!doctype html><html><head></head><body>${html}</body></html>`, { url: 'https://shop.example/', runScripts: 'dangerously', virtualConsole }).window;
+  doc = win.document;
+  win.Element.prototype.scrollIntoView = () => {};
+  if (runLib) win.eval(`${lib};window.TapQuote=TapQuote`);
+}
+const mount = (cfg, o) => { const f = win.TapQuote.mount(doc.getElementById('m'), cfg, o); f.root = f.host.shadowRoot; f.$ = (q) => f.root.querySelector(q); f.$$ = (q) => [...f.root.querySelectorAll(q)]; return f; };
+const type = (i, v) => { i.value = v; i.dispatchEvent(new win.Event('input', { bubbles: true })); };
+const press = (e) => { const ev = new win.MouseEvent('click', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev; };
+const totalOf = (f) => f.$('.tot b').textContent;
+
+beforeEach(() => page());
+
+test('the total and the link follow the answers', () => {
+  const f = mount(load('cake'));
+  assert.equal(totalOf(f), '₹850');
+  f.$('input[value=two]').click();
+  assert.equal(totalOf(f), '₹1,520');
+  assert.match(decodeURIComponent(f.$('a.go').href), /Total so far: ₹1,520/);
+  assert.deepEqual(logs, []);
+});
+
+test('hidden options leave the page, and their charge goes too', () => {
+  const f = mount(load('cake'));
+  const tier = f.$('input[value=tier]').closest('label');
+  assert.equal(tier.hidden, true);
+  f.$('input[value=two]').click();
+  assert.equal(tier.hidden, false);
+  f.$('input[value=tier]').click();
+  assert.equal(totalOf(f), '₹1,995'); // (1600 + 500) less 5%
+  f.$('input[value=half]').click();
+  assert.equal(tier.hidden, true);
+  assert.equal(totalOf(f), '₹450');
+});
+
+test('sending is held back until required answers are there, with focus on the first problem', () => {
+  const f = mount(load('cake'));
+  const link = f.$('a.go');
+  assert.equal(press(link).defaultPrevented, true);
+  const date = f.$('input[type=date]');
+  assert.equal(f.root.activeElement, date);
+  assert.equal(date.getAttribute('aria-invalid'), 'true');
+  const err = date.getAttribute('aria-describedby').split(' ').map((id) => f.root.getElementById(id).textContent).join('');
+  assert.equal(err, 'Please answer this.');
+  assert.equal(f.$('.msg').textContent, 'Please check the questions marked in red.');
+  let sent;
+  doc.addEventListener('tapquote:send', (e) => { sent = e.detail; });
+  type(date, '2027-01-15');
+  link.addEventListener('click', (e) => { assert.equal(e.defaultPrevented, false); e.preventDefault(); });
+  press(link);
+  assert.equal(sent.total, 85000);
+  assert.ok(link.href.startsWith('https://wa.me/910000000000?text=Hello'));
+});
+
+test('box buttons count up, stop at the limits and can be typed in', () => {
+  const f = mount(load('hamper'));
+  const more = (name) => f.$$('.box .step button').find((b) => b.getAttribute('aria-label') === `Add one: ${name}`);
+  assert.equal(f.$('.prog').textContent, '0 of 8 chosen. Add 4 more.');
+  for (let i = 0; i < 4; i++) press(more('Scented candle'));
+  assert.equal(f.$('.prog').textContent, '2 of 8 chosen. Add 2 more.', 'this item stops at 2');
+  assert.equal(more('Scented candle').getAttribute('aria-disabled'), 'true');
+  const almonds = f.$$('.box input')[0];
+  type(almonds, '6');
+  assert.equal(f.$('.prog').textContent, '8 of 8 chosen');
+  assert.equal(more('Masala tea tin').disabled, true);
+  type(almonds, '9');
+  assert.match(f.$('.box ~ .e').textContent, /no more than 8/);
+});
+
+test('typed numbers show a problem straight away and are not priced', () => {
+  const f = mount(config([qty('n', { min: 5, max: 10, price: 10 })]));
+  const i = f.$('input');
+  type(i, '20');
+  assert.equal(f.$('.e').textContent, 'The largest allowed is 10.');
+  assert.equal(totalOf(f), '₹0');
+  type(i, '10');
+  assert.equal(f.$('.e').hidden, true);
+  assert.equal(totalOf(f), '₹100');
+});
+
+test('changing language keeps the answers', () => {
+  const f = mount(load('cake'));
+  f.$('input[value=two]').click();
+  press(f.$('.langs [lang=hi]'));
+  assert.equal(f.$('h2').textContent, 'अपनी पसंद का केक मँगाएँ');
+  assert.equal(f.$('input[value=two]').checked, true);
+  assert.equal(totalOf(f), '₹1,520');
+  assert.equal(f.$('.w').lang, 'hi');
+  assert.equal(f.root.activeElement.lang, 'hi');
+});
+
+test('every control has a name', () => {
+  for (const t of ['cake', 'hamper', 'painting', 'event', 'website']) {
+    page();
+    const f = mount(load(t));
+    for (const i of f.$$('input,textarea,button,a')) {
+      const name = i.getAttribute('aria-label') || (i.labels && [...i.labels].map((l) => l.textContent).join(' ')) || i.textContent;
+      assert.ok(name.trim(), `${t}: ${i.outerHTML}`);
+    }
+    const ids = f.$$('[id]').map((e) => e.id);
+    assert.equal(new Set(ids).size, ids.length, 'ids are different');
+    for (const e of f.$$('[aria-describedby],[aria-labelledby]')) {
+      for (const id of (e.getAttribute('aria-describedby') || e.getAttribute('aria-labelledby')).split(' ')) assert.ok(f.root.getElementById(id), id);
+    }
+  }
+});
+
+test('script and HTML in the config or answers stay as text', () => {
+  const evil = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>';
+  const f = mount(config([
+    choice('a', [opt('x', 5, { label: evil, help: evil })], { label: evil, help: evil }),
+    { id: 'b', type: 'box', label: evil, items: [opt('y', 5, { label: evil })] },
+    qty('n', { label: evil, unit: '<b>u</b>', price: 5 }),
+    { id: 't', type: 'text', label: evil, placeholder: evil },
+  ], { title: evil, intro: evil, note: evil, shop: { name: evil, whatsapp: '910000000000' }, base: { label: evil, amount: 5 }, discounts: [{ label: evil, percent: 5 }], strings: { en: { send: evil, total: evil } } }));
+  f.$('input[value=x]').click();
+  type(f.$$('.in').at(-1), evil);
+  type(f.$('.box input'), '2');
+  assert.equal(f.$$('img,script,b b').length, 0);
+  assert.equal(f.$('h2').textContent, evil);
+  assert.equal(win.hacked, undefined);
+  const u = new URL(f.$('a.go').href);
+  assert.equal(u.origin, 'https://wa.me');
+  assert.deepEqual(logs, []);
+});
+
+test('printing uses a separate frame with text only', () => {
+  const f = mount(config([{ id: 't', type: 'text', label: 'Note', required: true }]));
+  type(f.$('.in'), '<b>bold</b>');
+  f.$$('.two button')[1].click();
+  const frame = doc.querySelector('iframe');
+  assert.match(frame.contentDocument.body.textContent, /<b>bold<\/b>/);
+  assert.equal(frame.contentDocument.querySelector('b'), null);
+});
+
+test('if the clipboard is blocked, the summary is shown to copy by hand', async () => {
+  const f = mount(config([choice('a', [opt('x', 100)], { default: 'x' })]));
+  f.$$('.two button')[0].click();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(f.$('.sum textarea').hidden, false);
+  assert.match(f.$('.sum textarea').value, /\*Total: ₹100\*/);
+});
+
+test('a broken config shows a message with details for the owner', () => {
+  const f = mount(config([choice('a', [opt('x', 'ten')])]));
+  assert.match(f.$('[role=alert]').textContent, /contact the shop directly/);
+  assert.match(f.$('details li').textContent, /fields\[0\]\.options\[0\]\.price/);
+  assert.match(logs[0], /tapquote: the config has problems/);
+  f.update(config([choice('a', [opt('x', 10)], { default: 'x' })]));
+  assert.equal(totalOf(f), '₹10');
+});
+
+test('nothing in the built file runs code from text', () => {
+  assert.doesNotMatch(lib, /\beval\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+});
+
+test('one script tag with the config inside, or a link to a file', async () => {
+  const wait = () => new Promise((r) => setTimeout(r, 60));
+  const src = `data:text/javascript;base64,${Buffer.from(lib).toString('base64')}`;
+  const go = async (tag, fetch) => {
+    logs = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...a) => logs.push(a.join(' ')));
+    const w = new JSDOM(`<!doctype html><body><p id="before"></p>${tag}<p id="after"></p></body>`, { url: 'https://shop.example/', runScripts: 'dangerously', resources: 'usable', virtualConsole, beforeParse(x) { x.fetch = fetch; } }).window;
+    await wait();
+    return w.document;
+  };
+  const cfg = JSON.stringify(config([choice('a', [opt('x', 10, { label: '</script>' })], { default: 'x' })])).replace(/</g, '\\u003c');
+  const a = await go(`<script src="${src}">${cfg}</script>`);
+  const host = a.querySelector('body > div > div');
+  assert.equal(host.shadowRoot.querySelector('.tot b').textContent, '₹10');
+  assert.equal(host.parentNode.nextElementSibling.id, 'after', 'the form is where the tag is');
+  const b = await go(`<script src="${src}" data-config="shop.json"></script>`, async (u) => { assert.equal(u, 'shop.json'); return { ok: true, text: async () => cfg }; });
+  assert.equal(b.querySelector('body > div > div').shadowRoot.querySelector('.tot b').textContent, '₹10');
+  const c = await go(`<script src="${src}" data-config="shop.json"></script>`, async () => ({ ok: false, status: 404 }));
+  assert.match(c.querySelector('body > div > div').shadowRoot.textContent, /Could not load shop.json \(404\)/);
+  const d = await go(`<script src="${src}">{ oops }</script>`);
+  assert.match(d.querySelector('body > div > div').shadowRoot.textContent, /not valid JSON/);
+});

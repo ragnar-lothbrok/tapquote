@@ -1,0 +1,47 @@
+{
+  "tapquote": 1,
+  "title": { "en": "Build a gift hamper", "hi": "गिफ़्ट हैंपर बनाएँ" },
+  "intro": { "en": "Fill a box with 4 to 8 items, then choose how many hampers you need.", "hi": "डिब्बे में 4 से 8 चीज़ें भरें, फिर बताएँ कि कितने हैंपर चाहिए।" },
+  "shop": { "name": "Sample Gift Studio", "whatsapp": "910000000000" },
+  "currency": "INR",
+  "language": "en",
+  "languages": ["en", "hi"],
+  "theme": { "color": "#8a4b08" },
+  "fields": [
+    {
+      "id": "pack", "type": "choice", "required": true, "default": "kraft",
+      "label": { "en": "Box", "hi": "डिब्बा" },
+      "options": [
+        { "id": "kraft", "label": { "en": "Plain kraft box", "hi": "सादा क्राफ़्ट डिब्बा" }, "price": 90 },
+        { "id": "wood", "label": { "en": "Wooden tray", "hi": "लकड़ी की ट्रे" }, "price": 260 }
+      ]
+    },
+    {
+      "id": "items", "type": "box", "required": true, "min": 4, "max": 8,
+      "label": { "en": "Fill the box", "hi": "डिब्बा भरें" },
+      "items": [
+        { "id": "almonds", "label": { "en": "Roasted almonds, 100 g", "hi": "भुने बादाम, 100 ग्राम" }, "price": 140 },
+        { "id": "tea", "label": { "en": "Masala tea tin", "hi": "मसाला चाय का डिब्बा" }, "price": 120 },
+        { "id": "chocolate", "label": { "en": "Dark chocolate bar", "hi": "डार्क चॉकलेट" }, "price": 110 },
+        { "id": "honey", "label": { "en": "Honey jar, 250 g", "hi": "शहद, 250 ग्राम" }, "price": 190 },
+        { "id": "candle", "label": { "en": "Scented candle", "hi": "खुशबू वाली मोमबत्ती" }, "price": 175, "max": 2 },
+        { "id": "diya", "label": { "en": "Painted diya pair", "hi": "रंगे हुए दीयों की जोड़ी" }, "price": 80 }
+      ]
+    },
+    { "id": "card", "type": "text", "label": { "en": "Message for the card", "hi": "कार्ड पर संदेश" }, "help": { "en": "A printed card costs ₹20 per hamper.", "hi": "छपा हुआ कार्ड ₹20 प्रति हैंपर।" }, "maxLength": 160, "multiline": true, "price": 20 },
+    { "id": "count", "type": "quantity", "required": true, "default": 1, "min": 1, "max": 500, "label": { "en": "Number of hampers", "hi": "कितने हैंपर" }, "unit": { "en": "hampers", "hi": "हैंपर" }, "price": { "multiply": "answer" } },
+    {
+      "id": "delivery", "type": "choice", "required": true, "default": "pickup", "extra": true,
+      "label": { "en": "Delivery", "hi": "डिलीवरी" },
+      "options": [
+        { "id": "pickup", "label": { "en": "Pick up from the shop", "hi": "दुकान से लेंगे" } },
+        { "id": "city", "label": { "en": "Within the city", "hi": "शहर के अंदर" }, "price": 150 }
+      ]
+    }
+  ],
+  "discounts": [
+    { "percent": 5, "when": { "field": "count", "atLeast": 10 } },
+    { "percent": 10, "when": { "field": "count", "atLeast": 25 } },
+    { "percent": 15, "when": { "field": "count", "atLeast": 100 } }
+  ]
+}

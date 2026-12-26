@@ -1,0 +1,26 @@
+{
+  "name": "tapquote",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Instant price and WhatsApp order widget for small shops. One script tag, one JSON file, no server.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Raghunandan Gupta",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ragnar-lothbrok/tapquote.git"
+  },
+  "homepage": "https://ragnar-lothbrok.github.io/tapquote/",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.js",
+    "serve": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1"
+  }
+}

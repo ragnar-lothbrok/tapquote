@@ -1,0 +1,44 @@
+{
+  "tapquote": 1,
+  "title": { "en": "Website project estimate", "hi": "वेबसाइट प्रोजेक्ट का अनुमान" },
+  "intro": { "en": "A quick idea of the cost before we talk.", "hi": "बात करने से पहले खर्च का मोटा अंदाज़ा।" },
+  "shop": { "name": "Sample Web Studio", "whatsapp": "910000000000" },
+  "currency": "INR",
+  "language": "en",
+  "languages": ["en", "hi"],
+  "theme": { "color": "#0b6e4f" },
+  "fields": [
+    {
+      "id": "kind", "type": "choice", "required": true, "default": "business", "label": { "en": "What do you need?", "hi": "आपको क्या चाहिए?" },
+      "options": [
+        { "id": "business", "label": { "en": "Business website", "hi": "बिज़नेस वेबसाइट" }, "price": 12000 },
+        { "id": "shop", "label": { "en": "Online shop", "hi": "ऑनलाइन दुकान" }, "price": 28000 },
+        { "id": "landing", "label": { "en": "One-page site", "hi": "एक पेज की साइट" }, "price": 7000 }
+      ]
+    },
+    { "id": "pages", "type": "quantity", "required": true, "min": 1, "max": 60, "default": 5, "label": { "en": "Number of pages", "hi": "कितने पेज" }, "unit": { "en": "pages", "hi": "पेज" }, "price": { "mode": "slab", "tiers": [{ "upTo": 5, "rate": 1500 }, { "upTo": 15, "rate": 1200 }, { "rate": 900 }] }, "showIf": { "field": "kind", "not": "landing" } },
+    { "id": "products", "type": "quantity", "min": 0, "max": 1000, "step": 10, "label": { "en": "Products to add for you", "hi": "कितने प्रोडक्ट हम जोड़ें" }, "help": { "en": "In steps of 10", "hi": "10 के अंतर में" }, "unit": { "en": "products", "hi": "प्रोडक्ट" }, "price": 40, "showIf": { "field": "kind", "is": "shop" } },
+    {
+      "id": "features", "type": "multi", "label": { "en": "Features", "hi": "सुविधाएँ" },
+      "options": [
+        { "id": "blog", "label": { "en": "Blog", "hi": "ब्लॉग" }, "price": 4000 },
+        { "id": "booking", "label": { "en": "Appointment booking", "hi": "अपॉइंटमेंट बुकिंग" }, "price": 6500 },
+        { "id": "payments", "label": { "en": "Online payments", "hi": "ऑनलाइन भुगतान" }, "price": 5000 },
+        { "id": "second", "label": { "en": "Second language", "hi": "दूसरी भाषा" }, "price": { "multiply": 1.3, "on": ["pages"] }, "showIf": { "field": "kind", "not": "landing" } }
+      ]
+    },
+    {
+      "id": "speed", "type": "choice", "required": true, "default": "normal", "label": { "en": "When do you need it?", "hi": "कब तक चाहिए?" },
+      "options": [
+        { "id": "normal", "label": { "en": "In 4 to 6 weeks", "hi": "4 से 6 हफ़्ते में" } },
+        { "id": "rush", "label": { "en": "Within 2 weeks", "hi": "2 हफ़्ते में" }, "price": { "multiply": 1.25 } }
+      ]
+    },
+    { "id": "about", "type": "text", "multiline": true, "maxLength": 400, "label": { "en": "Tell us about your business", "hi": "अपने काम के बारे में बताएँ" } }
+  ],
+  "discounts": [
+    { "amount": 2000, "when": { "subtotalAtLeast": 30000 } },
+    { "amount": 5000, "when": { "subtotalAtLeast": 60000 } }
+  ],
+  "estimate": { "below": 10, "above": 20, "roundTo": 500 }
+}

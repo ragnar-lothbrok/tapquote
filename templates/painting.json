@@ -1,0 +1,52 @@
+{
+  "tapquote": 1,
+  "title": { "en": "Home painting estimate", "hi": "घर की पुताई का अनुमान" },
+  "intro": { "en": "Get a rough price now. We measure the walls before giving a final one.", "hi": "अभी मोटा अनुमान पाएँ। अंतिम कीमत दीवारें नापने के बाद बताई जाएगी।" },
+  "shop": { "name": "Sample Painters", "whatsapp": "910000000000" },
+  "currency": "INR",
+  "language": "en",
+  "languages": ["en", "hi"],
+  "theme": { "color": "#1f5f99" },
+  "fields": [
+    { "id": "area", "type": "size", "required": true, "min": 50, "max": 20000, "default": 800, "label": { "en": "Wall area to paint", "hi": "कितनी दीवार रंगनी है" }, "help": { "en": "Not sure? Wall area is often about 3 times the floor area.", "hi": "पता नहीं? दीवार का क्षेत्र अक्सर फ़र्श से लगभग 3 गुना होता है।" }, "unit": { "en": "sq ft", "hi": "वर्ग फ़ुट" } },
+    {
+      "id": "paint", "type": "choice", "required": true, "default": "standard",
+      "label": { "en": "Paint", "hi": "पेंट" },
+      "options": [
+        { "id": "economy", "label": { "en": "Economy emulsion", "hi": "सस्ता इमल्शन" }, "price": { "of": "area", "tiers": [{ "upTo": 1000, "rate": 12 }, { "upTo": 3000, "rate": 11 }, { "rate": 10 }] } },
+        { "id": "standard", "label": { "en": "Washable emulsion", "hi": "धुलने वाला इमल्शन" }, "price": { "of": "area", "tiers": [{ "upTo": 1000, "rate": 18 }, { "upTo": 3000, "rate": 16.5 }, { "rate": 15 }] } },
+        { "id": "premium", "label": { "en": "Premium low-odour", "hi": "प्रीमियम, कम गंध वाला" }, "price": { "of": "area", "tiers": [{ "upTo": 1000, "rate": 27 }, { "upTo": 3000, "rate": 25 }, { "rate": 23 }] } }
+      ]
+    },
+    {
+      "id": "coats", "type": "choice", "required": true, "default": "two",
+      "label": { "en": "Coats", "hi": "कितने कोट" },
+      "options": [
+        { "id": "one", "label": { "en": "One coat, same colour", "hi": "एक कोट, वही रंग" }, "price": { "multiply": 0.7, "on": ["paint"] } },
+        { "id": "two", "label": { "en": "Two coats", "hi": "दो कोट" } },
+        { "id": "three", "label": { "en": "Three coats, dark to light", "hi": "तीन कोट, गहरे से हल्का" }, "price": { "multiply": 1.35, "on": ["paint"] } }
+      ]
+    },
+    {
+      "id": "repair", "type": "multi", "label": { "en": "Wall repair", "hi": "दीवार की मरम्मत" },
+      "options": [
+        { "id": "putty", "label": { "en": "Putty on all walls", "hi": "सभी दीवारों पर पुट्टी" }, "price": { "perUnit": 6, "of": "area" } },
+        { "id": "damp", "label": { "en": "Damp patch treatment", "hi": "सीलन का इलाज" }, "price": 1800 }
+      ]
+    },
+    { "id": "doors", "type": "quantity", "min": 0, "max": 40, "label": { "en": "Doors to paint", "hi": "कितने दरवाज़े रंगने हैं" }, "unit": { "en": "doors", "hi": "दरवाज़े" }, "price": 650 },
+    {
+      "id": "home", "type": "choice", "required": true, "default": "empty", "label": { "en": "Is the home empty?", "hi": "क्या घर खाली है?" },
+      "options": [
+        { "id": "empty", "label": { "en": "Yes, empty", "hi": "हाँ, खाली है" } },
+        { "id": "lived", "label": { "en": "No, we will cover the furniture", "hi": "नहीं, फ़र्नीचर ढकना होगा" }, "price": { "multiply": 1.08 } }
+      ]
+    },
+    { "id": "place", "type": "text", "required": true, "maxLength": 80, "label": { "en": "Your area or locality", "hi": "आपका इलाका" } }
+  ],
+  "minimumCharge": 6000,
+  "discounts": [
+    { "label": { "en": "Whole home offer", "hi": "पूरे घर पर छूट" }, "percent": 7, "maxAmount": 5000, "when": { "subtotalAtLeast": 40000 } }
+  ],
+  "estimate": { "below": 5, "above": 15, "roundTo": 100 }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample shop page with a tapquote form</title>
+<!-- Loud page styles on purpose, to show that they do not leak into the form. -->
+<style>
+body{font-family:Georgia,serif;margin:0;padding:16px;max-width:760px;margin-inline:auto;background:#fdf8f0}
+button,input,label,h2,li{color:red!important;background:yellow;text-transform:uppercase;font-size:30px;float:left}
+</style>
+</head>
+<body>
+<h1>Sample Cake Corner</h1>
+<p>We bake to order. Pick what you like below.</p>
+
+<!-- This one tag is all a shop needs. -->
+<script src="../dist/tapquote.min.js" data-config="../templates/cake.json"></script>
+
+<p>Open every day from 10 to 8.</p>
+</body>
+</html>

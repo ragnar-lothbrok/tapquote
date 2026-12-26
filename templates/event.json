@@ -1,0 +1,52 @@
+{
+  "tapquote": 1,
+  "title": { "en": "Plan an event package", "hi": "कार्यक्रम का पैकेज चुनें" },
+  "shop": { "name": "Sample Events", "whatsapp": "910000000000" },
+  "currency": "INR",
+  "language": "en",
+  "languages": ["en", "hi"],
+  "theme": { "color": "#5b3a9e" },
+  "base": { "label": { "en": "Planning and on-site host", "hi": "योजना और आयोजक" }, "amount": 8000 },
+  "fields": [
+    {
+      "id": "occasion", "type": "choice", "required": true, "label": { "en": "Occasion", "hi": "अवसर" },
+      "options": [
+        { "id": "birthday", "label": { "en": "Birthday", "hi": "जन्मदिन" } },
+        { "id": "engagement", "label": { "en": "Engagement", "hi": "सगाई" } },
+        { "id": "office", "label": { "en": "Office party", "hi": "ऑफ़िस पार्टी" } }
+      ]
+    },
+    { "id": "guests", "type": "quantity", "required": true, "min": 20, "max": 500, "default": 50, "label": { "en": "Number of guests", "hi": "मेहमानों की संख्या" }, "unit": { "en": "guests", "hi": "मेहमान" } },
+    {
+      "id": "food", "type": "choice", "label": { "en": "Food", "hi": "खाना" },
+      "options": [
+        { "id": "snacks", "label": { "en": "Snacks and drinks", "hi": "नाश्ता और पेय" }, "price": { "perUnit": 220, "of": "guests" } },
+        { "id": "veg", "label": { "en": "Vegetarian dinner", "hi": "शाकाहारी भोजन" }, "price": { "of": "guests", "mode": "slab", "tiers": [{ "upTo": 100, "rate": 480 }, { "rate": 430 }] } },
+        { "id": "mixed", "label": { "en": "Vegetarian and non-vegetarian dinner", "hi": "शाकाहारी और मांसाहारी भोजन" }, "price": { "of": "guests", "mode": "slab", "tiers": [{ "upTo": 100, "rate": 620 }, { "rate": 560 }] } }
+      ]
+    },
+    {
+      "id": "decor", "type": "choice", "required": true, "default": "simple", "label": { "en": "Decoration", "hi": "सजावट" },
+      "options": [
+        { "id": "simple", "label": { "en": "Balloons and lights", "hi": "गुब्बारे और लाइट" }, "price": 6000 },
+        { "id": "floral", "label": { "en": "Fresh flowers", "hi": "ताज़े फूल" }, "price": 18000 }
+      ]
+    },
+    {
+      "id": "addons", "type": "multi", "label": { "en": "Add-ons", "hi": "और सेवाएँ" },
+      "options": [
+        { "id": "photo", "label": { "en": "Photographer, 4 hours", "hi": "फ़ोटोग्राफ़र, 4 घंटे" }, "price": 9000 },
+        { "id": "magic", "label": { "en": "Magic show", "hi": "जादू का शो" }, "price": 5000, "showIf": { "field": "occasion", "is": "birthday" } },
+        { "id": "stage", "label": { "en": "Ring ceremony stage", "hi": "अंगूठी रस्म का मंच" }, "price": 14000, "showIf": { "field": "occasion", "is": "engagement" } },
+        { "id": "sound", "label": { "en": "Sound system and mics", "hi": "साउंड सिस्टम और माइक" }, "price": 7000 }
+      ]
+    },
+    { "id": "day", "type": "date", "required": true, "label": { "en": "Event date", "hi": "कार्यक्रम की तारीख" } },
+    { "id": "venue", "type": "text", "label": { "en": "Venue or area", "hi": "जगह या इलाका" }, "maxLength": 100 }
+  ],
+  "discounts": [
+    { "percent": 5, "when": { "subtotalAtLeast": 75000 } },
+    { "amount": 8000, "when": { "subtotalAtLeast": 125000 } }
+  ],
+  "estimate": { "below": 0, "above": 10, "roundTo": 500 }
+}

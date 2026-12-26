@@ -1,0 +1,61 @@
+{
+  "tapquote": 1,
+  "title": { "en": "Order a custom cake", "hi": "अपनी पसंद का केक मँगाएँ" },
+  "intro": { "en": "Pick a size and flavour and see the price as you go.", "hi": "साइज़ और फ़्लेवर चुनें और साथ-साथ कीमत देखें।" },
+  "shop": { "name": "Sample Cake Corner", "whatsapp": "910000000000" },
+  "currency": "INR",
+  "language": "en",
+  "languages": ["en", "hi"],
+  "theme": { "color": "#a8325e" },
+  "fields": [
+    {
+      "id": "size", "type": "choice", "required": true, "default": "one",
+      "label": { "en": "Cake size", "hi": "केक का साइज़" },
+      "options": [
+        { "id": "half", "label": { "en": "Half kg, serves 4 to 6", "hi": "आधा किलो, 4 से 6 लोग" }, "price": 450 },
+        { "id": "one", "label": { "en": "1 kg, serves 8 to 12", "hi": "1 किलो, 8 से 12 लोग" }, "price": 850 },
+        { "id": "two", "label": { "en": "2 kg, serves 16 to 20", "hi": "2 किलो, 16 से 20 लोग" }, "price": 1600 }
+      ]
+    },
+    {
+      "id": "flavour", "type": "choice", "required": true, "default": "vanilla",
+      "label": { "en": "Flavour", "hi": "फ़्लेवर" },
+      "options": [
+        { "id": "vanilla", "label": { "en": "Vanilla", "hi": "वनीला" } },
+        { "id": "chocolate", "label": { "en": "Chocolate", "hi": "चॉकलेट" }, "price": { "multiply": 1.1, "on": ["size"] } },
+        { "id": "redvelvet", "label": { "en": "Red velvet", "hi": "रेड वेलवेट" }, "price": { "multiply": 1.25, "on": ["size"] } }
+      ]
+    },
+    {
+      "id": "eggless", "type": "choice", "required": true, "default": "egg",
+      "label": { "en": "Egg or eggless", "hi": "अंडे वाला या बिना अंडे का" },
+      "options": [
+        { "id": "egg", "label": { "en": "With egg", "hi": "अंडे वाला" } },
+        { "id": "eggless", "label": { "en": "Eggless", "hi": "बिना अंडे का" }, "price": 60 }
+      ]
+    },
+    {
+      "id": "extras", "type": "multi",
+      "label": { "en": "Extras", "hi": "और कुछ" },
+      "options": [
+        { "id": "photo", "label": { "en": "Photo print on top", "hi": "ऊपर फ़ोटो प्रिंट" }, "price": 200 },
+        { "id": "candles", "label": { "en": "Candles and knife", "hi": "मोमबत्ती और चाकू" }, "price": 30 },
+        { "id": "tier", "label": { "en": "Second tier", "hi": "दूसरी मंज़िल" }, "help": { "en": "Only for 2 kg cakes", "hi": "सिर्फ़ 2 किलो के केक पर" }, "price": 500, "showIf": { "field": "size", "is": "two" } }
+      ]
+    },
+    { "id": "message", "type": "text", "label": { "en": "Message on the cake", "hi": "केक पर संदेश" }, "maxLength": 40, "placeholder": { "en": "Happy birthday Asha", "hi": "जन्मदिन मुबारक आशा" } },
+    { "id": "day", "type": "date", "required": true, "label": { "en": "Date needed", "hi": "किस दिन चाहिए" } },
+    {
+      "id": "delivery", "type": "choice", "required": true, "default": "pickup", "extra": true,
+      "label": { "en": "Pick up or delivery", "hi": "खुद लेंगे या डिलीवरी" },
+      "options": [
+        { "id": "pickup", "label": { "en": "Pick up from the shop", "hi": "दुकान से लेंगे" } },
+        { "id": "near", "label": { "en": "Delivery within 5 km", "hi": "5 किमी तक डिलीवरी" }, "price": 80 }
+      ]
+    },
+    { "id": "area", "type": "text", "required": true, "label": { "en": "Delivery area", "hi": "डिलीवरी का इलाका" }, "maxLength": 80, "showIf": { "field": "delivery", "is": "near" } }
+  ],
+  "discounts": [
+    { "label": { "en": "Big cake offer", "hi": "बड़े केक पर छूट" }, "percent": 5, "when": { "subtotalAtLeast": 1500 } }
+  ]
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tapquote: instant prices and WhatsApp orders for small shops</title>
+<meta name="description" content="A free, open source price form for shops. Customers see the price as they choose, then send the order to you on WhatsApp.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<div class="page">
+<header class="nav"><b><a href="./">tapquote</a></b><a href="editor.html">Editor</a><a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
+<main>
+<h1>Let customers see the price, then order on WhatsApp</h1>
+<p class="lead">A price form for shops that make things to order. Customers pick what they want, watch the price change, and send you a tidy message. It is free, needs no server, and collects nothing.</p>
+<p class="btns"><a class="btn main" href="editor.html">Make your form</a><a class="btn" href="https://github.com/ragnar-lothbrok/tapquote#readme">Read the guide</a></p>
+
+<h2 id="try">Try one</h2>
+<div class="pick" role="group" aria-label="Sample forms" id="pick">
+<button type="button" data-t="cake">Cake</button><button type="button" data-t="hamper">Gift hamper</button><button type="button" data-t="painting">Home painting</button><button type="button" data-t="event">Event package</button><button type="button" data-t="website">Website project</button>
+</div>
+<div id="demo"></div>
+<p class="tip">These shops and prices are made up. The phone number is not real, so WhatsApp will say it cannot find it. <a id="alone" href="demo.html?t=cake">Open this form on its own page</a> or <a id="edit" href="editor.html?t=cake">edit it</a>.</p>
+
+<h2>How it works</h2>
+<ol class="steps">
+<li>Open the <a href="editor.html">editor</a>, start from a sample, and put in your own items, prices and WhatsApp number.</li>
+<li>Copy one piece of code into your website, or download a ready page and upload it anywhere.</li>
+<li>A customer fills in the form and taps “Send on WhatsApp”. Their WhatsApp opens with the message written. They press send.</li>
+<li>You reply to confirm the price. A customer can change the message before sending it, so always check it against your own prices.</li>
+</ol>
+</main>
+<footer>MIT licence. Not connected with or endorsed by WhatsApp.</footer>
+</div>
+<script src="dist/tapquote.min.js"></script>
+<script src="site/home.js"></script>
+</body>
+</html>

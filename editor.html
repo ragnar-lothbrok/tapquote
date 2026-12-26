@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Make your price form, tapquote</title>
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/editor.css">
+</head>
+<body>
+<div class="page wide">
+<header class="nav"><b><a href="./">tapquote</a></b><a href="https://github.com/ragnar-lothbrok/tapquote#readme">Guide</a></header>
+<main>
+<h1>Make your price form</h1>
+<p class="tip">Your work is saved in this browser only. Nothing is sent anywhere.</p>
+<div class="views" role="group" aria-label="View"><button type="button" id="v-edit" aria-pressed="true">Edit</button><button type="button" id="v-show" aria-pressed="false">Preview</button><button type="button" class="undo">Undo</button></div>
+<div class="cols" data-view="edit" id="cols">
+<div id="edit" class="edit"></div>
+<section id="side" class="side" aria-label="Preview">
+<div class="sidehead"><strong>Preview</strong><span class="tools"><button type="button" class="small undo deskonly">Undo</button><button type="button" class="small" id="restart">Clear answers</button></span></div>
+<p id="stale" class="stale" hidden>Showing the last version that worked. Fix the problems in the list to update it.</p>
+<div id="preview"></div>
+</section>
+</div>
+</main>
+</div>
+<p id="toast" role="status" class="toast"></p>
+<script src="dist/tapquote.min.js"></script>
+<script src="site/editor.js"></script>
+</body>
+</html>
