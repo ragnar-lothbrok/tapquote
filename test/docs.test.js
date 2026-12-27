@@ -55,7 +55,7 @@ test('the API page names every function, attribute, result field and code', () =
   const detail = /detail: \{([^}]+)\}/.exec(widget)[1].split(',').map((s) => s.split(':')[0].trim());
   const problemCodes = [...new Set([...read('src/price.js').matchAll(/bad\('(\w+)'/g)].map((m) => m[1]))];
   const kinds = [...new Set([...read('src/price.js').matchAll(/kind: '(\w+)'/g)].map((m) => m[1]))];
-  assert.ok(exported.length >= 7 && attributes.length === 3 && result.length >= 10 && form.length >= 4 && detail.length === 4 && problemCodes.length === 8 && kinds.length >= 4);
+  assert.ok(exported.length >= 7 && attributes.length === 3 && result.length >= 10 && form.length >= 4 && detail.length === 4 && problemCodes.length === 11 && kinds.length >= 4);
   const all = [...exported, ...attributes, ...result, ...form, ...detail, ...problemCodes, ...kinds, 'base', 'item', 'tapquote:send', 'onchange', 'language'];
   assert.deepEqual(all.filter((n) => !have.has(n)), [], 'add these to docs/embed.html');
 });
@@ -112,4 +112,29 @@ test('the README and the docs give the same steps to run it locally', () => {
     assert.match(text, /Ctrl and C/);
   }
   for (const page of pages) assert.ok(dom(page).querySelector('header a[href$="#local"]'), `${page} links to the steps`);
+});
+
+test('the size the docs quote is the size of the built file', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const out = readFileSync('dist/tapquote.min.js');
+  const line = `dist/tapquote.min.js  ${(out.length / 1024).toFixed(1)} KB, ${(gzipSync(out).length / 1024).toFixed(1)} KB gzipped`;
+  assert.ok(read('README.md').includes(line), `README should quote: ${line}`);
+  assert.ok(dom('index.html').querySelector('main').textContent.includes(line), `docs should quote: ${line}`);
+  const round = `${Math.round(out.length / 1024)} KB`;
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'docs/index.html', 'docs/embed.html']) assert.ok(read(file).includes(round), `${file} should say ${round}`);
+});
+
+test('the README and the docs say how many tests there are', async () => {
+  const { readdirSync: list } = await import('node:fs');
+  const count = list('test').filter((f) => f.endsWith('.test.js')).reduce((n, f) => n + (read(`test/${f}`).match(/^test\(/gm) || []).length, 0);
+  assert.ok(read('README.md').includes(`all ${count} tests`) && read('README.md').includes(`pass ${count}`), `README should say ${count}`);
+  assert.ok(dom('index.html').querySelector('main').textContent.includes(`pass ${count}`), `docs should say ${count}`);
+});
+
+test('the README records the decisions and the samples use the date rules', () => {
+  const readme = read('README.md');
+  assert.match(readme, /## Decisions made for the owner to confirm/);
+  for (const name of ['minDays', 'maxDays', 'closedDays', 'closedDates', 'image']) assert.ok(readme.includes(`\`${name}\``), name);
+  assert.equal(JSON.parse(read('templates/cake.json')).fields.find((f) => f.type === 'date').minDays, 1);
+  assert.equal(JSON.parse(read('templates/event.json')).fields.find((f) => f.type === 'date').minDays, 7);
 });

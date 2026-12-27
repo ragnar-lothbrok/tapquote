@@ -75,7 +75,7 @@
 <tr><td><code>size</code></td><td>enters a size or area</td><td>the same as <code>quantity</code>, and <code>dimensions</code></td></tr>
 <tr><td><code>box</code></td><td>fills a box from a list of items</td><td><code>items</code>, and <code>min</code> and <code>max</code> for the whole box</td></tr>
 <tr><td><code>text</code></td><td>writes something</td><td><code>maxLength</code>, <code>multiline</code>, <code>placeholder</code>, <code>price</code></td></tr>
-<tr><td><code>date</code></td><td>picks a date, today or later</td><td>none</td></tr>
+<tr><td><code>date</code></td><td>picks a date, today or later</td><td><code>minDays</code>, <code>maxDays</code>, <code>closedDays</code>, <code>closedDates</code></td></tr>
 </table></div>
 <ul>
 <li><code>unit</code> is a word such as <code>guests</code>. <code>unitOne</code> is the word for exactly one, such as <code>guest</code>.</li>
@@ -84,8 +84,37 @@
 <li><code>"extra": true</code> on any question except a date charges it at the very end, like delivery. Extras are not multiplied, not discounted, and do not count towards a discount.</li>
 </ul>
 
+<h3 id="dates">Dates</h3>
+<pre><code>{ "id": "day", "type": "date", "label": "Date needed", "required": true,
+  "minDays": 2, "maxDays": 60,
+  "closedDays": ["sun"], "closedDates": ["2027-01-26"] }</code></pre>
+<div class="tw"><table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td><code>minDays</code></td><td>Days of notice the shop needs. With <code>2</code>, a customer ordering on Monday can pick Wednesday or later. Left out or <code>0</code>, they can pick today. A date in the past is never accepted.</td></tr>
+<tr><td><code>maxDays</code></td><td>How far ahead a customer can book, counted from today. That last day is included.</td></tr>
+<tr><td><code>closedDays</code></td><td>Days the shop is closed every week, written as <code>sun</code>, <code>mon</code>, <code>tue</code>, <code>wed</code>, <code>thu</code>, <code>fri</code> or <code>sat</code>. At least one day must stay open.</td></tr>
+<tr><td><code>closedDates</code></td><td>Other dates the shop is closed, written as year-month-day. Up to 366.</td></tr>
+</table></div>
+<ul>
+<li>The form tells the customer the earliest and latest date and the closed days, and explains why a date was refused. A refused date is never sent.</li>
+<li>"Today" is the date on the customer's own phone or computer.</li>
+<li>This is a list the shop keeps by hand. The form does not know which dates are already booked.</li>
+</ul>
+
 <h2 id="options">Options and items</h2>
 <p>Each entry in <code>options</code> or <code>items</code> has <code>id</code> and <code>label</code>. It can also have <code>price</code>, <code>showIf</code>, and <code>help</code>, a small note shown under its name. A box item can have <code>max</code>, the most of that item in one box.</p>
+
+<h3 id="pictures">Pictures</h3>
+<p>An option or a box item can have an <code>image</code>, shown as a small square beside its name.</p>
+<pre><code>{ "id": "choc", "label": "Chocolate", "price": 850, "image": "images/chocolate.jpg" }</code></pre>
+<ul>
+<li>The easy way is the <a href="../editor.html">editor</a>: choose a photo, and it is cut to a small square and written into the config itself, as text that starts with <code>data:image/jpeg;base64,</code>. Nothing is uploaded anywhere.</li>
+<li>By hand, give the address of a file on the same website as the form, such as <code>images/chocolate.jpg</code> or <code>/photos/chocolate.jpg</code>. It is read from the page the form is on.</li>
+<li>Pictures from other websites are refused, with an error. This keeps a promise: showing a form never contacts any site other than the shop's own.</li>
+<li>JPG, PNG, WebP and GIF pictures work. A square of about 200 pixels is plenty.</li>
+<li>Pictures are for looking at only. They are not part of the order message.</li>
+<li>A picture that fails to load is left out, and the option still works.</li>
+</ul>
 
 <h2 id="prices">Prices</h2>
 <div class="tw"><table>
@@ -159,6 +188,8 @@
 <tr><td>A quantity or size</td><td>1,000,000</td></tr>
 <tr><td>Decimal places in an amount</td><td>as many as the currency has: 2 for rupees, 0 for yen</td></tr>
 <tr><td>Labels and titles</td><td>200 characters. Help text 500. Intro and note 1,000.</td></tr>
+<tr><td>A picture written into the config</td><td>200,000 characters each, and 2,500,000 for a whole form. One from the editor is about 10,000.</td></tr>
+<tr><td>Days of notice, and days ahead</td><td>365, and 730</td></tr>
 <tr><td>Typed text</td><td>300 characters unless <code>maxLength</code> says otherwise, and never more than 1,000</td></tr>
 <tr><td>WhatsApp link</td><td>4,000 characters once encoded</td></tr>
 </table></div>
@@ -170,7 +201,7 @@ discount: "discount" is not a setting here. Did you mean "discounts"?
 fields[2].showIf.field: "size" comes later in the form. A condition can only look at earlier questions.</code></pre>
 <p>The editor shows the same messages as you type. From code, call <code>TapQuote.validate(config)</code>; see <a href="embed.html#validate">Embedding and API</a>.</p>
 </main>
-<footer>tapquote 0.1.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
+<footer>tapquote 0.2.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
 </div>
 </body>
 </html>

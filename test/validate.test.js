@@ -124,3 +124,52 @@ test('Hindi has every phrase, with the same placeholders', () => {
   assert.deepEqual(Object.keys(hi).sort(), Object.keys(en).sort());
   for (const k of Object.keys(en)) assert.deepEqual(holes(hi[k]), holes(en[k]), k);
 });
+
+test('date settings', () => {
+  const d = (more) => config([{ id: 'd', type: 'date', label: 'd', ...more }]);
+  assert.deepEqual(errs(d({ minDays: 0, maxDays: 1, closedDays: ['sat', 'sun'], closedDates: ['2028-02-29'] })), []);
+  expect(d({ minDays: 1.5 }), 'fields[0].minDays', /whole number/);
+  expect(d({ minDays: -1 }), 'fields[0].minDays', /0 or more/);
+  expect(d({ minDays: 400 }), 'fields[0].minDays', /365 or less/);
+  expect(d({ maxDays: 0 }), 'fields[0].maxDays', /1 or more/);
+  expect(d({ minDays: 10, maxDays: 5 }), 'fields[0].minDays', /no date could be picked/);
+  expect(d({ closedDays: ['sunday'] }), 'fields[0].closedDays', /sun, mon, tue/);
+  expect(d({ closedDays: 'sun' }), 'fields[0].closedDays', /list of days/);
+  expect(d({ closedDays: ['sun', 'sun'] }), 'fields[0].closedDays', /each day once/);
+  expect(d({ closedDays: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] }), 'fields[0].closedDays', /at least one day open/);
+  expect(d({ closedDates: ['26-01-2027'] }), 'fields[0].closedDates[0]', /year-month-day/);
+  expect(d({ closedDates: ['2027-02-30'] }), 'fields[0].closedDates[0]', /year-month-day/);
+  expect(d({ closedDates: '2027-01-26' }), 'fields[0].closedDates', /list of up to 366/);
+  expect(d({ minDay: 2 }), 'fields[0].minDay', /Did you mean "minDays"/);
+  expect(config([qty('n', { minDays: 2 })]), 'fields[0].minDays', /not a setting here/);
+});
+
+test('pictures: only a file on the same site or a small embedded picture', () => {
+  const pic = (image, type = 'choice') => config([type === 'box' ? { id: 'b', type, label: 'b', items: [opt('x', 1, { image })] } : choice('a', [opt('x', 1, { image })])]);
+  const png = 'data:image/png;base64,iVBORw0KGgo=';
+  for (const ok of ['images/cake.jpg', '/img/cake-1.webp', '../photos/a_b.png', 'cake.jpg?v=2', png, png.replace('png', 'jpeg'), png.replace('png', 'webp')]) {
+    assert.deepEqual(errs(pic(ok)), [], ok);
+    assert.deepEqual(errs(pic(ok, 'box')), [], ok);
+  }
+  const path = 'fields[0].options[0].image';
+  for (const other of ['https://other.example/a.jpg', 'http://other.example/a.jpg', '//other.example/a.jpg', '\\\\server\\a.jpg', 'javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'blob:x', 'file:///a.jpg', 'ftp://x/a.jpg']) {
+    expect(pic(other), path, /other websites are not allowed/);
+  }
+  for (const odd of ['my cake.jpg', 'a"onerror="x', "a'b.jpg", 'a<b>.jpg', 'a\\b.jpg', 'a\nb.jpg', 'x'.repeat(301)]) expect(pic(odd), path, /simple file address/);
+  for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,PGI+', 'data:image/png,abc', 'data:image/png;base64,<script>', 'DATA:image/png;base64,AAAA']) expect(pic(bad), path, /not in a form that can be used/);
+  expect(pic(`data:image/jpeg;base64,${'A'.repeat(200000)}`), path, /too large/);
+  expect(pic(5), path, /as text/);
+  expect(pic(''), path, /as text/);
+  expect(pic('https://other.example/a.jpg', 'box'), 'fields[0].items[0].image', /other websites/);
+});
+
+test('pictures: a form cannot carry too many', () => {
+  const big = `data:image/jpeg;base64,${'A'.repeat(190000)}`;
+  const many = (n) => config([choice('a', Array.from({ length: n }, (_, i) => opt(`o${i}`, 1, { image: big })))]);
+  assert.deepEqual(errs(many(13)), []);
+  expect(many(14), 'fields', /too large together/);
+});
+
+test('a question itself cannot have a picture', () => {
+  expect(config([choice('a', [opt('x', 1)], { image: 'a.jpg' })]), 'fields[0].image', /not a setting here/);
+});

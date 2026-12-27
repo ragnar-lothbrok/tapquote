@@ -8,6 +8,7 @@
 //   4. Minimum charge, if the result is below it
 //   5. Extras such as delivery, never multiplied or discounted
 //   6. Range, only if the shop marks the price as an estimate
+import { isRealDate, localToday, dateLimits } from './dates.js';
 import { dec, add, sub, mul, cmp, isMultiple, toMinor, scale, percentOf, floorTo, ceilTo, currencyDigits, readNumber, toText, ZERO } from './money.js';
 
 const one = { n: 1n, s: 0 };
@@ -47,7 +48,7 @@ function test(c, values) {
 }
 
 /** Reads one answer. Returns { answered, units?, ids?, counts?, text?, problem? }. */
-function read(f, raw, options) {
+function read(f, raw, options, today) {
   const bad = (code, n) => ({ code, n });
   if (f.type === 'choice') {
     const ids = options.filter((o) => o.id === raw).map((o) => o.id);
@@ -106,8 +107,13 @@ function read(f, raw, options) {
     return { answered: true, units: v, sides, problem: null };
   }
   if (f.type === 'date') {
-    const t = /^\d{4}-\d{2}-\d{2}$/.test(String(raw ?? '')) ? raw : '';
-    return { answered: !!t, text: t, problem: f.required && !t ? bad('required') : null };
+    const none = (problem) => ({ answered: false, text: '', problem });
+    if (!isRealDate(raw)) return none(f.required ? bad('required') : null);
+    const limits = dateLimits(f, today);
+    if (raw < limits.min) return none(bad('dateMin', limits.min));
+    if (limits.max && raw > limits.max) return none(bad('dateMax', limits.max));
+    if (limits.closed(raw)) return none(bad('dateClosed'));
+    return { answered: true, text: raw, problem: null };
   }
   const t = cleanText(raw, f.maxLength || 300);
   return { answered: !!t, text: t, problem: f.required && !t ? bad('required') : null };
@@ -132,9 +138,12 @@ function rateCharge(p, units) {
 
 /**
  * Prices a set of answers. The config must have passed validate().
+ * options.today is the date that date questions count from, as "2027-01-15".
+ * It is the date on this device if left out.
  * Money in the result is in whole minor units (paise, cents) as plain integers.
  */
-export function price(cfg, answers) {
+export function price(cfg, answers, options = {}) {
+  const today = isRealDate(options.today) ? options.today : localToday();
   const digits = currencyDigits(cfg.currency);
   const money = (x) => toMinor(dec(x), digits);
   const given = answers || {};
@@ -148,7 +157,7 @@ export function price(cfg, answers) {
     if (f.showIf && !test(f.showIf, values)) continue;
     const options = (f.type === 'box' ? f.items : f.options || []).filter((o) => !o.showIf || test(o.showIf, values));
     const raw = Object.prototype.hasOwnProperty.call(given, f.id) ? given[f.id] : undefined;
-    const v = read(f, raw, options);
+    const v = read(f, raw, options, today);
     values.set(f.id, v);
     fields.push({ field: f, options, value: v });
     if (v.problem) problems.push({ field: f.id, ...v.problem });

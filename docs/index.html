@@ -36,10 +36,12 @@
 <li><b>A clear breakdown</b>A running total, every line that makes it up, and what to add to reach the next discount.</li>
 <li><b>Estimates</b>A shop can show a range, such as ₹13,600 to ₹16,600, when the final price needs a visit.</li>
 <li><b>Questions that depend on answers</b>Show the second tier only for a 2 kg cake. Hidden items are never charged.</li>
+<li><b>Dates the shop can take</b>Days of notice, how far ahead to book, weekly closed days and closed dates.</li>
+<li><b>Pictures on options</b>A small photo beside each choice, added in the editor and kept inside the form.</li>
 <li><b>Send, copy or print</b>The order opens in WhatsApp ready to send. The customer always presses send.</li>
 <li><b>English and Hindi</b>Customers can switch. Other languages can be added in the config file. The Hindi still needs a native speaker's review.</li>
 <li><b>Indian number format</b>₹1,30,500 for rupees. Other currencies follow their own style.</li>
-<li><b>Nothing to run</b>One 50 KB file, no dependencies, no server, no account, no tracking.</li>
+<li><b>Nothing to run</b>One 54 KB file, no dependencies, no server, no account, no tracking.</li>
 </ul>
 
 <h2 id="try">Try it</h2>
@@ -64,13 +66,13 @@
 cd tapquote</code></pre></li>
 <li>Install the two tools used for building and testing. It ends with <code>found 0 vulnerabilities</code>.
 <pre><code>npm ci</code></pre></li>
-<li>Build the widget. It prints the file name and its size: <code>dist/tapquote.min.js  50.2 KB, 18.9 KB gzipped</code>.
+<li>Build the widget. It prints the file name and its size: <code>dist/tapquote.min.js  54.3 KB, 20.5 KB gzipped</code>.
 <pre><code>npm run build</code></pre></li>
 <li>Start the local server. It prints <code>http://127.0.0.1:4187/</code> and keeps running.
 <pre><code>npm run serve</code></pre></li>
 <li>Open <code>http://127.0.0.1:4187/</code> in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at <code>/editor.html</code> and these docs are at <code>/docs/</code>. There is nothing to sign in to.</li>
 </ol>
-<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 73</code> and <code>fail 0</code>.</p>
+<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 92</code> and <code>fail 0</code>.</p>
 <pre><code>npm test</code></pre>
 <p><b>Stop the server</b> by pressing Ctrl and C in the terminal where it is running.</p>
 <p>If port 4187 is taken, choose another one. The server then prints that address instead.</p>
@@ -80,8 +82,8 @@ cd tapquote</code></pre></li>
 <h2 id="limits">What it does not do</h2>
 <p class="note">The price is not protected. The customer can change the message before sending it, and anyone can read the prices in the page. The shop must confirm every order.</p>
 <ul>
-<li>No payments, stock checks, booked dates, tax invoices or saved orders.</li>
-<li>No photo uploads. Customers can add photos in the chat.</li>
+<li>No payments, stock checks, tax invoices or saved orders. It does not know which dates are already booked; the shop lists its closed dates by hand.</li>
+<li>Customers cannot attach photos to the form. They can add them in the chat.</li>
 <li>Very long orders are shortened to fit a WhatsApp link. The total always stays, and Copy gives the full text.</li>
 <li>Tested in a Chromium browser. Not yet tested in Safari, Firefox or with a screen reader.</li>
 </ul>
@@ -93,7 +95,7 @@ cd tapquote</code></pre></li>
 <li><a href="https://github.com/ragnar-lothbrok/tapquote#readme">README</a> and <a href="https://github.com/ragnar-lothbrok/tapquote/blob/main/CONTRIBUTING.md">contribution guide</a> on GitHub.</li>
 </ul>
 </main>
-<footer>tapquote 0.1.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
+<footer>tapquote 0.2.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
 </div>
 </body>
 </html>

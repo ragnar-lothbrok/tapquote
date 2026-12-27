@@ -13,6 +13,8 @@ export default {
   fix: 'Please check the questions marked in red.',
   required: 'Please answer this.', number: 'Please enter a number above zero.', whole: 'Please enter a whole number.',
   min: 'The smallest allowed is {n}.', max: 'The largest allowed is {n}.', step: 'Please use steps of {n}.',
+  dateMin: 'The earliest date is {date}.', dateMax: 'The latest date is {date}.', dateClosed: 'We are closed on that day. Please choose another date.',
+  dateFrom: 'Earliest date: {date}.', dateUntil: 'Latest date: {date}.', closedOn: 'Closed on {days}.',
   pickMin: 'Please choose at least {n}.', pickMax: 'Please choose no more than {n}.',
   chosen: '{n} chosen', chosenOf: '{n} of {max} chosen', addMore: 'Add {n} more.',
   optional: 'optional', none: 'None', length: 'Length', width: 'Width',

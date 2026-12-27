@@ -58,6 +58,7 @@ There is no lint or type-check step. The tests do not open a real browser, so ch
 | Path | What it is |
 | --- | --- |
 | `src/money.js` | Exact decimal maths and number formats |
+| `src/dates.js` | Calendar dates and what a date question allows |
 | `src/validate.js` | Checks a config and writes the error messages |
 | `src/price.js` | Works out the price. No page, no language. |
 | `src/words.js`, `src/lang/` | Turns results into words, in each language |
@@ -77,6 +78,7 @@ There is no lint or type-check step. The tests do not open a real browser, so ch
 - **Money is whole paise.** Amounts are kept as whole numbers of the smallest unit. Each line is rounded once, a half away from zero. Do not use ordinary decimal maths on money.
 - **The breakdown must add up.** Every test that prices something also checks that the lines sum to the total.
 - **Hidden means gone.** A hidden question or option is never charged, never sent and cannot satisfy a condition.
+- **No other site is contacted.** Showing a form loads nothing from anywhere but the shop's own site. That is why pictures from other websites are refused.
 - **The customer sends.** Nothing may send a message, open WhatsApp or copy text without the customer pressing a button.
 - **Error messages say where and what to do**, in words a shop owner can follow.
 - **Wording is plain.** Short sentences, no jargon in anything a shop owner or customer reads.
@@ -111,11 +113,11 @@ One short line in the imperative, starting with a capital letter and with no ful
 - Prices still add up, and existing configs still give the same price. A change to a pricing rule needs a strong reason, because shops rely on it.
 - The form still works at phone width, from the keyboard, and in Hindi.
 - The docs match.
-- The size of the built file has not grown without a reason. It is 50 KB now.
+- The size of the built file has not grown without a reason. It is 54 KB now.
 
 ## Config format changes
 
-Configs written for format version `1` must keep working. Adding an optional setting is fine. Changing what an existing setting means, or removing one, needs a new format version and a discussion in an issue first.
+Configs written for format version `1` must keep working. Adding an optional setting is fine, but it needs a new version number, because pages that load an older script do not know the setting. Changing what an existing setting means, or removing one, needs a new format version and a discussion in an issue first.
 
 ## Releases
 

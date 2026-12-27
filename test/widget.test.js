@@ -50,14 +50,14 @@ test('hidden options leave the page, and their charge goes too', () => {
 });
 
 test('sending is held back until required answers are there, with focus on the first problem', () => {
-  const f = mount(load('cake'));
+  const f = mount(load('cake'), { today: '2027-01-01' });
   const link = f.$('a.go');
   assert.equal(press(link).defaultPrevented, true);
   const date = f.$('input[type=date]');
   assert.equal(f.root.activeElement, date);
   assert.equal(date.getAttribute('aria-invalid'), 'true');
   const err = date.getAttribute('aria-describedby').split(' ').map((id) => f.root.getElementById(id).textContent).join('');
-  assert.equal(err, 'Please answer this.');
+  assert.equal(err, 'Earliest date: 2 January 2027.Please answer this.', 'the note about dates, then the problem');
   assert.equal(f.$('.msg').textContent, 'Please check the questions marked in red.');
   let sent;
   doc.addEventListener('tapquote:send', (e) => { sent = e.detail; });
@@ -219,4 +219,70 @@ test('the version is the same everywhere', () => {
   assert.equal(win.TapQuote.version, version);
   assert.ok(lib.startsWith(`/*! tapquote ${version} `));
   assert.ok(readFileSync('README.md', 'utf8').includes(`tapquote@v${version}/dist/`));
+});
+
+test('a date question shows its limits and refuses days the shop is closed', () => {
+  const day = { id: 'day', type: 'date', label: 'Day', required: true, minDays: 2, maxDays: 30, closedDays: ['sun', 'mon'], closedDates: ['2027-01-26'] };
+  const f = mount(config([choice('a', [opt('x', 100)], { default: 'x' }), day]), { today: '2027-01-01' });
+  const input = f.$('input[type=date]');
+  assert.equal(input.min, '2027-01-03');
+  assert.equal(input.max, '2027-01-31');
+  const told = () => input.getAttribute('aria-describedby').split(' ').map((id) => f.root.getElementById(id).textContent).filter(Boolean);
+  assert.deepEqual(told(), ['Earliest date: 3 January 2027. Latest date: 31 January 2027. Closed on Sunday, Monday.']);
+  const tryDay = (d) => { type(input, d); return [input.closest('.f').querySelector('.e').textContent, f.result().complete]; };
+  assert.deepEqual(tryDay('2027-01-02'), ['The earliest date is 3 January 2027.', false]);
+  assert.deepEqual(tryDay('2027-02-01'), ['The latest date is 31 January 2027.', false]);
+  assert.deepEqual(tryDay('2027-01-03'), ['We are closed on that day. Please choose another date.', false], 'a Sunday');
+  assert.deepEqual(tryDay('2027-01-26'), ['We are closed on that day. Please choose another date.', false], 'a listed date');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(press(f.$('a.go')).defaultPrevented, true, 'a refused date cannot be sent');
+  assert.doesNotMatch(decodeURIComponent(f.$('a.go').href), /Day:/);
+  assert.deepEqual(tryDay('2027-01-05'), ['', true]);
+  assert.match(decodeURIComponent(f.$('a.go').href), /- Day: 5 January 2027/);
+});
+
+test('a date question with no settings allows any day from today, and says nothing extra', () => {
+  const f = mount(config([{ id: 'day', type: 'date', label: 'Day' }]), { today: '2027-01-01' });
+  const input = f.$('input[type=date]');
+  assert.equal(input.min, '2027-01-01');
+  assert.equal(input.hasAttribute('max'), false);
+  assert.equal(f.$$('form .help').length, 0);
+  type(input, '2027-01-01');
+  assert.equal(f.result().complete, true);
+  type(input, '2026-12-31');
+  assert.equal(f.$('.e').textContent, 'The earliest date is 1 January 2027.');
+});
+
+test('the date note is written in Hindi too', () => {
+  const f = mount(config([{ id: 'day', type: 'date', label: 'Day', minDays: 1, closedDays: ['sun'] }], { language: 'hi' }), { today: '2027-01-01' });
+  assert.equal(f.$('form .help').textContent, 'सबसे पहले की तारीख: 2 जनवरी 2027। रविवार को बंद।');
+});
+
+test('pictures show beside options and box items, and only where one is set', () => {
+  const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const f = mount(config([
+    choice('a', [opt('x', 5, { image: dot }), opt('y', 6)]),
+    { id: 'm', type: 'multi', label: 'm', options: [opt('p', 1, { image: 'images/bow.jpg' })] },
+    { id: 'b', type: 'box', label: 'b', items: [opt('tea', 5, { image: dot }), opt('nuts', 5)] },
+  ]));
+  const imgs = f.$$('img.ph');
+  assert.deepEqual(imgs.map((i) => i.getAttribute('src')), [dot, 'images/bow.jpg', dot]);
+  for (const i of imgs) {
+    assert.equal(i.alt, '', 'the name is beside it, so screen readers skip the picture');
+    assert.equal(i.getAttribute('loading'), 'lazy');
+  }
+  assert.equal(f.$('input[value=y]').closest('label').querySelector('img'), null);
+  assert.equal(f.$('input[value=x]').closest('label').querySelector('img'), imgs[0], 'tapping the picture picks the option');
+  imgs[1].dispatchEvent(new win.Event('error'));
+  assert.equal(f.$$('img.ph').length, 2, 'a picture that fails to load is taken away');
+  assert.doesNotMatch(decodeURIComponent(f.$('a.go').href), /data:|images\//);
+});
+
+test('a picture from another website stops the form from showing at all', () => {
+  for (const image of ['https://other.example/cake.jpg', '//other.example/cake.jpg', 'javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=', 'data:text/html;base64,PGI+']) {
+    page();
+    const f = mount(config([choice('a', [opt('x', 5, { image })])]));
+    assert.equal(f.$$('img').length, 0, image);
+    assert.match(f.$('[role=alert]').textContent, /contact the shop directly/);
+  }
 });

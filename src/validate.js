@@ -1,6 +1,7 @@
 // Checks a shop's config file and explains problems in plain words.
 // The file is only ever read as data. Nothing in it is run.
 import { dec, currencyDigits } from './money.js';
+import { WEEKDAYS, isRealDate } from './dates.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -10,6 +11,8 @@ export const SAMPLE_NUMBER = '910000000000';
 const NUMERIC = ['quantity', 'size', 'box', 'multi'];
 const MAX_AMOUNT = 1e9;
 const MAX_UNITS = 1e6;
+const MAX_PICTURE = 200000;
+const MAX_PICTURES = 2500000;
 
 const TOP = ['tapquote', 'title', 'intro', 'shop', 'currency', 'locale', 'language', 'languages', 'strings', 'theme',
   'base', 'fields', 'discounts', 'discountMode', 'minimumCharge', 'estimate', 'note'];
@@ -20,7 +23,7 @@ const FIELD_KEYS = {
   quantity: ['min', 'max', 'step', 'default', 'unit', 'unitOne', 'price', 'extra'],
   size: ['min', 'max', 'step', 'default', 'unit', 'unitOne', 'price', 'dimensions', 'extra'],
   text: ['maxLength', 'multiline', 'price', 'placeholder', 'extra'],
-  date: [],
+  date: ['minDays', 'maxDays', 'closedDays', 'closedDates'],
   box: ['items', 'min', 'max', 'extra'],
 };
 
@@ -174,6 +177,24 @@ export function validate(cfg) {
     if (id(f.id, `fields[${i}].id`, byId)) byId.set(f.id, { f, i });
   });
 
+  // A picture is either a file on the shop's own site or the picture itself, written into the config.
+  // Addresses on other sites are refused, so that showing a form never contacts anyone else.
+  let pictures = 0;
+  const image = (v, path) => {
+    if (typeof v !== 'string' || !v) { err(path, 'This must be the address of a picture, as text.'); return 0; }
+    if (/^data:/i.test(v)) {
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(v)) err(path, 'This picture is not in a form that can be used. Add it again in the editor, as a JPG or PNG file.');
+      else if (v.length > MAX_PICTURE) err(path, 'This picture is too large. Add it in the editor, which makes it small.');
+      return v.length;
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v) || /^[/\\]{2}/.test(v)) {
+      err(path, 'Pictures from other websites are not allowed. Use a file on your own site, such as images/cake.jpg, or add the picture in the editor.');
+    } else if (v.length > 300 || /[\s\\<>"'`]/.test(v) || /[\u0000-\u001f\u007f]/.test(v)) {
+      err(path, 'Use a simple file address without spaces, such as images/cake.jpg.');
+    }
+    return 0;
+  };
+
   const condition = (c, path, index) => {
     if (!isObj(c)) { err(path, 'This must be a condition such as { "field": "size", "is": "large" }.'); return; }
     if (own(c, 'all') || own(c, 'any')) {
@@ -287,12 +308,13 @@ export function validate(cfg) {
       list.forEach((o, n) => {
         const op = `${path}.${listKey}[${n}]`;
         if (!isObj(o)) { err(op, 'This must be a group in { }.'); return; }
-        keys(o, ['id', 'label', 'help', 'price', 'showIf'].concat(f.type === 'box' ? ['max'] : []), op);
+        keys(o, ['id', 'label', 'help', 'price', 'showIf', 'image'].concat(f.type === 'box' ? ['max'] : []), op);
         if (id(o.id, `${op}.id`, seen)) seen.add(o.id);
         text(o.label, `${op}.label`);
         text(o.help, `${op}.help`, { optional: true, max: 500 });
         price(o.price, `${op}.price`, f, f.type === 'box' ? 'item' : 'option');
         if (o.showIf !== undefined) condition(o.showIf, `${op}.showIf`, i);
+        if (o.image !== undefined) pictures += image(o.image, `${op}.image`);
         if (o.max !== undefined && f.type === 'box') num(o.max, `${op}.max`, { min: 1, max: MAX_UNITS, whole: true });
       });
       if (f.type !== 'choice') {
@@ -326,6 +348,22 @@ export function validate(cfg) {
       if (isObj(f.price) && own(f.price, 'of')) err(`${path}.price.of`, 'Leave "of" out here. The price already uses this question\'s own number.');
       else price(f.price, `${path}.price`, f, 'field');
     }
+    if (f.type === 'date') {
+      const okMin = f.minDays === undefined || num(f.minDays, `${path}.minDays`, { max: 365, whole: true });
+      const okMax = f.maxDays === undefined || num(f.maxDays, `${path}.maxDays`, { min: 1, max: 730, whole: true });
+      if (okMin && okMax && f.minDays !== undefined && f.maxDays !== undefined && f.minDays > f.maxDays) err(`${path}.minDays`, '"minDays" is larger than "maxDays", so no date could be picked.');
+      if (f.closedDays !== undefined) {
+        const d = f.closedDays;
+        if (!Array.isArray(d) || d.some((x) => !WEEKDAYS.includes(x))) err(`${path}.closedDays`, `This must be a list of days, written as: ${WEEKDAYS.join(', ')}.`);
+        else if (new Set(d).size !== d.length) err(`${path}.closedDays`, 'List each day once.');
+        else if (d.length === 7) err(`${path}.closedDays`, 'Leave at least one day open.');
+      }
+      if (f.closedDates !== undefined) {
+        const d = f.closedDates;
+        if (!Array.isArray(d) || d.length > 366) err(`${path}.closedDates`, 'This must be a list of up to 366 dates.');
+        else d.forEach((x, n) => { if (!isRealDate(x)) err(`${path}.closedDates[${n}]`, 'Write the date as year-month-day, such as 2027-01-26.'); });
+      }
+    }
     if (f.type === 'text') {
       if (f.maxLength !== undefined) num(f.maxLength, `${path}.maxLength`, { min: 1, max: 1000, whole: true });
       bool(f.multiline, `${path}.multiline`);
@@ -333,6 +371,8 @@ export function validate(cfg) {
       price(f.price, `${path}.price`, f, 'field');
     }
   });
+
+  if (pictures > MAX_PICTURES) err('fields', 'The pictures are too large together. Use fewer, or add them again in the editor, which makes them small.');
 
   // Discounts
   if (cfg.discountMode !== undefined && !['best', 'all'].includes(cfg.discountMode)) err('discountMode', 'Use "best" or "all".');

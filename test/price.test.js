@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config, opt, choice, qty, run, total } from './helpers.js';
+import { price } from '../src/price.js';
+import { validate } from '../src/validate.js';
 
 const size = (id, more = {}) => ({ id, type: 'size', label: id, ...more });
 
@@ -256,4 +258,68 @@ test('unknown, inherited and wrongly shaped answers are ignored', () => {
 test('an absurdly large order is refused, not wrongly priced', () => {
   const c = config([choice('a', [opt('x', 1e9)]), qty('n', { price: { multiply: 'answer' } }), qty('k', { price: { multiply: 'answer' } })]);
   assert.throws(() => run(c, { a: 'x', n: 1000000, k: 1000000 }), /too large/);
+});
+
+const day = (more = {}) => config([{ id: 'd', type: 'date', label: 'd', ...more }, choice('a', [opt('x', 100)])]);
+const dateCheck = (cfg, d, today = '2027-01-01') => { const r = price(cfg, { d, a: 'x' }, { today }); return r.problems.length ? [r.problems[0].code, r.problems[0].n] : 'ok'; };
+
+test('dates: today is the earliest day unless the shop asks for notice', () => {
+  assert.deepEqual(validate(day()).errors, []);
+  assert.equal(dateCheck(day(), '2027-01-01'), 'ok');
+  assert.deepEqual(dateCheck(day(), '2026-12-31'), ['dateMin', '2027-01-01']);
+  assert.deepEqual(dateCheck(day({ minDays: 2 }), '2027-01-02'), ['dateMin', '2027-01-03']);
+  assert.equal(dateCheck(day({ minDays: 2 }), '2027-01-03'), 'ok', 'exactly at the limit');
+  assert.equal(dateCheck(day({ minDays: 0 }), '2027-01-01'), 'ok');
+});
+
+test('dates: the latest day is included', () => {
+  const c = day({ minDays: 1, maxDays: 30 });
+  assert.equal(dateCheck(c, '2027-01-31'), 'ok');
+  assert.deepEqual(dateCheck(c, '2027-02-01'), ['dateMax', '2027-01-31']);
+});
+
+test('dates: notice is counted across months, years and leap days', () => {
+  assert.deepEqual(dateCheck(day({ minDays: 3 }), '2027-01-01', '2026-12-30'), ['dateMin', '2027-01-02']);
+  assert.deepEqual(dateCheck(day({ minDays: 2 }), '2028-02-29', '2028-02-28'), ['dateMin', '2028-03-01']);
+  assert.deepEqual(dateCheck(day({ minDays: 2 }), '2027-02-28', '2027-02-27'), ['dateMin', '2027-03-01']);
+});
+
+test('dates: closed weekdays and closed dates are refused', () => {
+  const c = day({ closedDays: ['sun', 'wed'], closedDates: ['2027-01-26', '2027-03-04'] });
+  assert.deepEqual(validate(c).errors, []);
+  assert.deepEqual(dateCheck(c, '2027-01-03'), ['dateClosed', undefined], 'a Sunday');
+  assert.deepEqual(dateCheck(c, '2027-01-06'), ['dateClosed', undefined], 'a Wednesday');
+  assert.equal(dateCheck(c, '2027-01-04'), 'ok', 'a Monday');
+  assert.deepEqual(dateCheck(c, '2027-01-26'), ['dateClosed', undefined]);
+  assert.equal(dateCheck(c, '2027-01-25'), 'ok');
+  assert.deepEqual(dateCheck(c, '2027-01-27'), ['dateClosed', undefined], 'a Wednesday again');
+  assert.equal(dateCheck(c, '2027-01-28'), 'ok');
+});
+
+test('dates: a refused date is not sent, and dates that do not exist count as empty', () => {
+  const c = day({ minDays: 5 });
+  const r = price(c, { d: '2027-01-02', a: 'x' }, { today: '2027-01-01' });
+  assert.equal(r.fields[0].value.answered, false);
+  assert.equal(r.total, 10000, 'the rest is still priced');
+  for (const bad of ['2027-02-31', '2027-13-01', '27-01-05', '2027-1-5', 'tomorrow', '', null, 20270105, '2027-01-05T10:00']) {
+    assert.equal(dateCheck(c, bad), 'ok', String(bad));
+    assert.deepEqual(dateCheck(day({ required: true }), bad), ['required', undefined], String(bad));
+  }
+});
+
+test('dates: a hidden date question is not checked', () => {
+  const c = config([choice('a', [opt('x', 1), opt('y', 1)]), { id: 'd', type: 'date', label: 'd', required: true, minDays: 9, showIf: { field: 'a', is: 'y' } }]);
+  assert.equal(price(c, { a: 'x', d: '2027-01-01' }, { today: '2027-01-01' }).complete, true);
+  assert.equal(price(c, { a: 'y', d: '2027-01-01' }, { today: '2027-01-01' }).complete, false);
+});
+
+test('dates: without "today" the date on this device is used, and a bad "today" is ignored', () => {
+  const now = new Date();
+  const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  for (const options of [undefined, {}, { today: 'soon' }, { today: '2027-02-31' }]) {
+    assert.equal(price(day(), { d: local(yesterday) }, options).problems[0].code, 'dateMin');
+    assert.equal(price(day(), { d: local(tomorrow) }, options).complete, true);
+  }
 });

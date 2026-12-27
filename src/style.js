@@ -25,6 +25,7 @@ fieldset,.f{border:0;margin:0;padding:0;min-width:0}
 label.o:hover{border-color:#6b727d}
 .o:has(input:checked){border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .o input[type=radio],.o input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--c)}
+.ph{width:56px;height:56px;flex:none;border-radius:8px;object-fit:cover;background:var(--soft)}
 .o .n{flex:1;min-width:0;overflow-wrap:anywhere}
 .o .n small{display:block;color:var(--mute);font-size:.875em}
 .p{color:var(--mute);font-size:.9375em;text-align:end;font-variant-numeric:tabular-nums;max-width:45%}

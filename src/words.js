@@ -1,6 +1,7 @@
 // Turns prices and answers into words, for both the page and the message.
 import en from './lang/en.js';
 import hi from './lang/hi.js';
+import { WEEKDAYS, dateLimits, toUTC } from './dates.js';
 import { dec, sub, toText, moneyFormatter, toMinor, currencyDigits } from './money.js';
 
 export const languages = { en, hi };
@@ -86,12 +87,26 @@ export function speaker(cfg, lang) {
     return { label, detail };
   };
 
+  /** "15 January 2027" in this language. */
+  const date = (iso) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(toUTC(iso));
+  // 1 January 2023 was a Sunday, so day 1 + n gives the name of weekday n.
+  const dayName = (code) => new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + WEEKDAYS.indexOf(code)));
+  /** The line under a date question that says which days can be picked. Empty if any day from today can. */
+  const dateNote = (f, today) => {
+    const limits = dateLimits(f, today);
+    const days = WEEKDAYS.filter((d) => (f.closedDays || []).includes(d)).map(dayName);
+    return [
+      f.minDays ? t('dateFrom', { date: date(limits.min) }) : '',
+      limits.max ? t('dateUntil', { date: date(limits.max) }) : '',
+      days.length ? t('closedOn', { days: days.join(', ') }) : '',
+    ].filter(Boolean).join(' ');
+  };
+
   /** What the customer answered, as one piece of text. */
   const answer = ({ field: f, options, value: v }) => {
     if (f.type === 'text') return v.text;
     if (f.type === 'date') {
-      const [y, m, d] = v.text.split('-').map(Number);
-      return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d));
+      return date(v.text);
     }
     if (f.type === 'quantity' || f.type === 'size') {
       const u = unit(f, toText(v.units));
@@ -110,5 +125,5 @@ export function speaker(cfg, lang) {
   const total = (r) => (r.low !== r.high ? t('range', { low: money(r.low), high: money(r.high) }) : money(r.total));
   const totalLabel = (r) => t(r.estimate ? (r.complete ? 'estimatedTotal' : 'estimateSoFar') : (r.complete ? 'total' : 'totalSoFar'));
 
-  return { code, t, say, num, money, tag, line, answer, hint, total, totalLabel };
+  return { code, t, say, num, money, tag, line, answer, hint, total, totalLabel, date, dateNote };
 }

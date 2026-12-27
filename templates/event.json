@@ -41,7 +41,7 @@
         { "id": "sound", "label": { "en": "Sound system and mics", "hi": "साउंड सिस्टम और माइक" }, "price": 7000 }
       ]
     },
-    { "id": "day", "type": "date", "required": true, "label": { "en": "Event date", "hi": "कार्यक्रम की तारीख" } },
+    { "id": "day", "type": "date", "required": true, "minDays": 7, "maxDays": 365, "label": { "en": "Event date", "hi": "कार्यक्रम की तारीख" } },
     { "id": "venue", "type": "text", "label": { "en": "Venue or area", "hi": "जगह या इलाका" }, "maxLength": 100 }
   ],
   "discounts": [

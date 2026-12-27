@@ -17,6 +17,7 @@ let editLang = 'en';
 let undoStack = [];
 let openId = null;
 let timer;
+let unsaved = false;
 
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -85,7 +86,11 @@ function check() {
   }
   const json = $('json');
   if (json && document.activeElement !== json) json.value = JSON.stringify(cfg, null, 2);
-  try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch { /* private mode: work is just not saved */ }
+  try { localStorage.setItem(KEY, JSON.stringify(cfg)); unsaved = false; } catch {
+    // Private mode, or too many pictures for the browser's storage.
+    if (!unsaved) toast('This browser could not save your work. Use "Save a copy of my form" to keep it.');
+    unsaved = true;
+  }
   return errors.length === 0;
 }
 
@@ -232,6 +237,64 @@ function newField(type) {
   return f;
 }
 
+// ---- Pictures ----
+/** Cuts a photo to a small square and returns it as text that can sit inside the config. */
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(200, side);
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  } finally { URL.revokeObjectURL(url); }
+}
+function pictureEditor(o, name) {
+  const file = h('input', {
+    type: 'file', accept: 'image/png,image/jpeg,image/webp',
+    onchange: async () => {
+      if (!file.files[0]) return;
+      try { const data = await shrink(file.files[0]); change(() => { o.image = data; }); } catch { toast('That picture could not be read. Try a JPG or PNG file.'); }
+    },
+  });
+  const typed = o.image && !o.image.startsWith('data:');
+  return h('div', { class: 'pic' },
+    o.image && !typed && h('img', { src: o.image, alt: `Picture of ${name}`, width: 56, height: 56 }),
+    h('div', null, field(o.image ? 'Change the picture' : 'Picture, if you want one', file, typed ? `Now uses the file ${o.image} on your website.` : 'It is made small and kept inside your form. It is not sent anywhere.'),
+      o.image && button('Remove the picture', () => change(() => { delete o.image; }), { 'aria-label': `Remove the picture of ${name}` })));
+}
+
+// ---- Dates ----
+const WEEK = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+function dateEditor(f) {
+  const days = f.closedDays || [];
+  const dates = f.closedDates || [];
+  const pick = h('input', { type: 'date', 'aria-label': 'A date you are closed' });
+  const longDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return [
+    h('div', { class: 'two' }, number('Days of notice you need', f, 'minDays', { step: 1, help: 'Empty or 0 lets customers pick today.' }),
+      number('How many days ahead they can book', f, 'maxDays', { step: 1, min: 1, help: 'Empty means no limit.' })),
+    h('fieldset', { class: 'days' }, h('legend', null, 'Closed every week on'), WEEK.map(([k, n]) => tick(n, days.includes(k), (on) => {
+      const next = WEEK.map(([d]) => d).filter((d) => (d === k ? on : days.includes(d)));
+      change(() => { if (next.length) f.closedDays = next; else delete f.closedDays; });
+    }))),
+    h('div', null, h('div', { class: 'two' }, field('Other dates you are closed', pick), button('Add this date', () => {
+      if (!pick.value || dates.includes(pick.value)) return;
+      change(() => { f.closedDates = [...dates, pick.value].sort(); });
+    })),
+    dates.length > 0 && h('ul', { class: 'chips' }, dates.map((d) => h('li', null, longDate(d), button('Remove', () => change(() => {
+      f.closedDates = dates.filter((x) => x !== d);
+      if (!f.closedDates.length) delete f.closedDates;
+    }), { 'aria-label': `Remove ${longDate(d)}` }))))),
+  ];
+}
+
 function optionEditor(f, index, list, i) {
   const o = list[i];
   const item = f.type === 'box';
@@ -240,6 +303,7 @@ function optionEditor(f, index, list, i) {
   return h('div', { class: 'op', role: 'group', 'aria-label': `${word} ${i + 1}` },
     text(`Name of ${word} ${i + 1}`, o, 'label'),
     priceEditor(o, f, item ? 'item' : 'option'),
+    pictureEditor(o, `${word} ${i + 1}`),
     item && number('Most of this item in one box', o, 'max', { step: 1, min: 1, help: 'Leave empty for no limit' }),
     !item && tick('Chosen at the start', dflt.includes(o.id), (on) => change(() => {
       if (f.type === 'choice') { if (on) f.default = o.id; else delete f.default; } else {
@@ -276,6 +340,7 @@ function fieldEditor(f, i) {
       counts && h('div', { class: 'two' }, number('Pick at least', f, 'min', { step: 1 }), number('Pick at most', f, 'max', { step: 1 })),
       f.type === 'text' && h('div', { class: 'two' }, number('Longest text allowed', f, 'maxLength', { step: 1, min: 1 }), priceEditor(f, f, 'field')),
       f.type === 'text' && flag('Allow more than one line', f, 'multiline'),
+      f.type === 'date' && dateEditor(f),
       list && list.map((o, n) => optionEditor(f, i, list, n)),
       list && h('div', null, button(f.type === 'box' ? 'Add an item' : 'Add an option', () => change(() => {
         list.push({ id: freshId('o', list.map((x) => x.id)), label: f.type === 'box' ? 'New item' : 'New option', price: 100 });

@@ -44,7 +44,7 @@
       ]
     },
     { "id": "message", "type": "text", "label": { "en": "Message on the cake", "hi": "केक पर संदेश" }, "maxLength": 40, "placeholder": { "en": "Happy birthday Asha", "hi": "जन्मदिन मुबारक आशा" } },
-    { "id": "day", "type": "date", "required": true, "label": { "en": "Date needed", "hi": "किस दिन चाहिए" } },
+    { "id": "day", "type": "date", "required": true, "minDays": 1, "label": { "en": "Date needed", "hi": "किस दिन चाहिए" } },
     {
       "id": "delivery", "type": "choice", "required": true, "default": "pickup", "extra": true,
       "label": { "en": "Pick up or delivery", "hi": "खुद लेंगे या डिलीवरी" },

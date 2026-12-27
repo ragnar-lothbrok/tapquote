@@ -12,7 +12,7 @@ const decode = (url) => decodeURIComponent(url.split('?text=')[1]);
 test('a readable message with answers, prices, total and a request to confirm', () => {
   const c = load('cake');
   const s = speaker(c);
-  const r = price(c, { ...defaults(c), flavour: 'redvelvet', message: 'Happy birthday', day: '2027-01-15', delivery: 'near', area: 'Lake Road' });
+  const r = price(c, { ...defaults(c), flavour: 'redvelvet', message: 'Happy birthday', day: '2027-01-15', delivery: 'near', area: 'Lake Road' }, { today: '2027-01-01' });
   assert.equal(r.complete, true);
   const m = message(c, r, s);
   assert.equal(m.shortened, false);
@@ -40,7 +40,7 @@ Please confirm the price and availability.`);
 
 test('Indian grouping, estimates and Hindi', () => {
   const c = load('event');
-  const r = price(c, { ...defaults(c), occasion: 'engagement', guests: '250', food: 'veg', decor: 'floral', day: '2027-02-01' });
+  const r = price(c, { ...defaults(c), occasion: 'engagement', guests: '250', food: 'veg', decor: 'floral', day: '2027-02-01' }, { today: '2027-01-01' });
   // 8,000 + (100 x 480 + 150 x 430) + 18,000 = 1,38,500, less 8,000
   assert.equal(r.total, 13050000);
   assert.match(message(c, r, speaker(c, 'en')).text, /\*Estimated total: ₹1,30,500 to ₹1,44,000\*/);

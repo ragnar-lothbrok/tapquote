@@ -5,6 +5,7 @@ import { validate, isObj } from './validate.js';
 import { price, defaults } from './price.js';
 import { speaker, languages } from './words.js';
 import { message, summary } from './message.js';
+import { localToday, dateLimits, isRealDate } from './dates.js';
 import { readNumber, dec, add, sub, toText, cmp } from './money.js';
 
 let serial = 0;
@@ -52,6 +53,9 @@ export function mount(target, config, options = {}) {
   root.append(wrap);
 
   const uid = `tq${++serial}`;
+  // The date that date questions count from. Shops leave this out; tests set it.
+  const today = isRealDate(options.today) ? options.today : localToday();
+  const picture = (o) => o.image && h('img', { class: 'ph', src: o.image, alt: '', loading: 'lazy', decoding: 'async', width: 56, height: 56, onerror: (e) => e.target.remove() });
   let cfg;
   let lang;
   let answers;
@@ -115,7 +119,7 @@ export function mount(target, config, options = {}) {
           checked: radio ? (now || '') === o.id : Array.isArray(now) && now.includes(o.id),
           onchange: () => set(f.id, radio ? o.id : [...parts.options.values()].map((x) => x.input).filter((x) => x.checked).map((x) => x.value)),
         });
-        const row = h('label', { class: 'o' }, input,
+        const row = h('label', { class: 'o' }, input, picture(o),
           h('span', { class: 'n' }, s.say(o.label), o.help && h('small', null, s.say(o.help))), tag(o.price));
         if (o.id) parts.options.set(o.id, { row, input });
         parts.controls.push(input);
@@ -140,7 +144,7 @@ export function mount(target, config, options = {}) {
         });
         parts.refresh.push(st.refresh);
         parts.controls.push(st.input);
-        const row = h('div', { class: 'o' }, h('span', { class: 'n' }, name, o.help && h('small', null, s.say(o.help)), tag(o.price)), st.el);
+        const row = h('div', { class: 'o' }, picture(o), h('span', { class: 'n' }, name, o.help && h('small', null, s.say(o.help)), tag(o.price)), st.el);
         parts.options.set(o.id, { row });
         return row;
       })), progress);
@@ -168,12 +172,14 @@ export function mount(target, config, options = {}) {
       body.push(h('div', { class: 'row' }, input, f.unit && h('span', null, s.say(f.unit))));
     } else {
       const common = { class: 'in', id, value: answers[f.id] ?? '', 'aria-describedby': described, oninput: (e) => set(f.id, e.target.value) };
-      const today = new Date();
+      const limits = f.type === 'date' && dateLimits(f, today);
+      const note = limits && s.dateNote(f, today);
+      if (note) common['aria-describedby'] = `${id}-d ${described}`;
       const input = f.type === 'date'
-        ? h('input', { ...common, type: 'date', min: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}` })
+        ? h('input', { ...common, type: 'date', min: limits.min, max: limits.max })
         : h(f.multiline ? 'textarea' : 'input', { ...common, type: f.multiline ? undefined : 'text', maxlength: f.maxLength || 300, placeholder: s.say(f.placeholder) });
       parts.controls.push(input);
-      body.push(input);
+      body.push(input, note && h('p', { class: 'help', id: `${id}-d`, style: 'margin-top:6px' }, note));
     }
 
     parts.el = group
@@ -184,6 +190,7 @@ export function mount(target, config, options = {}) {
   }
 
   function problemText(p) {
+    if (p.code === 'dateMin' || p.code === 'dateMax') return s.t(p.code, { date: s.date(p.n) });
     if (p.code === 'pickMin' || p.code === 'pickMax' || p.code === 'min' || p.code === 'max' || p.code === 'step') return s.t(p.code, { n: s.num(p.n) });
     return s.t(p.code);
   }
@@ -242,7 +249,7 @@ export function mount(target, config, options = {}) {
 
   function update(first) {
     let tooLarge = false;
-    try { result = price(cfg, answers); } catch (e) {
+    try { result = price(cfg, answers, { today }); } catch (e) {
       if (!(e instanceof RangeError)) throw e;
       tooLarge = true;
     }

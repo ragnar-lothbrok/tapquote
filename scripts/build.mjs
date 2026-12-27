@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 await build({
   entryPoints: ['src/index.js'], outfile: 'dist/tapquote.min.js', bundle: true, minify: true,
   format: 'iife', globalName: 'TapQuote', target: 'es2020', charset: 'utf8', legalComments: 'none',
-  banner: { js: '/*! tapquote 0.1.0 | MIT licence | github.com/ragnar-lothbrok/tapquote */' },
+  banner: { js: '/*! tapquote 0.2.0 | MIT licence | github.com/ragnar-lothbrok/tapquote */' },
   plugins: [{
     // Squeeze the stylesheet. It is a plain string with no comments.
     name: 'css', setup(b) {
