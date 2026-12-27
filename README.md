@@ -1,10 +1,25 @@
 # tapquote
 
-A price form for shops that make things to order: cakes, gift hampers, painting, events, websites and so on.
+A free price form for shops that make things to order: cakes, gift hampers, painting, events, websites and so on.
 
 Your customer picks what they want and sees the price change as they go. When they are done, WhatsApp opens with the order written out, and they send it to you. It works on any website where you can add a script, needs no server, and collects no data.
 
-**[Try the samples](https://ragnar-lothbrok.github.io/tapquote/)** · **[Make your own form](https://ragnar-lothbrok.github.io/tapquote/editor.html)**
+It is for shop owners who quote the same kind of job again and again, and for the people who look after their websites. Owners use a visual editor and never see code.
+
+**[Try the samples](https://ragnar-lothbrok.github.io/tapquote/)** · **[Make your own form](https://ragnar-lothbrok.github.io/tapquote/editor.html)** · **[Docs](https://ragnar-lothbrok.github.io/tapquote/docs/)**
+
+## What it does
+
+- **Seven kinds of question:** pick one, pick several, quantity, size or area, fill a box with a minimum and maximum, text, and date.
+- **Pricing rules:** fixed amounts, per unit, bulk tiers, percentage changes, percentage and threshold discounts, a minimum charge, and extras such as delivery that are added last.
+- **A clear breakdown:** a running total, each line that makes it up, and what to add to reach the next discount.
+- **Estimates:** a shop can show a range, such as ₹13,600 to ₹16,600, when the final price needs a visit.
+- **Questions that depend on answers:** show an option only when it applies. Hidden items are never charged.
+- **Send, copy or print:** the order opens in WhatsApp ready to send. The customer always presses send.
+- **A visual editor** with live preview, undo, and three ways out: code to paste, a ready page, or the config file.
+- **Five samples** to start from: cake, gift hamper, home painting, event package and website project.
+- **English and Hindi**, with more languages added in the config file. Rupees are shown the Indian way, as in ₹1,30,500, and other currencies in their own style.
+- **Small and self-contained:** one 50 KB file, no dependencies, no server, no account, no tracking.
 
 ## Quick start for shop owners
 
@@ -22,6 +37,8 @@ It is free, and all you need to begin is a WhatsApp number. There is nothing to 
 **Always check the price before you accept an order.** The message is ordinary text on the customer's phone, and they can edit it before sending. Treat it as a request, not a bill.
 
 ## For developers
+
+The [docs site](https://ragnar-lothbrok.github.io/tapquote/docs/) has the same reference as below, split into pages: an [overview](https://ragnar-lothbrok.github.io/tapquote/docs/), the [config file](https://ragnar-lothbrok.github.io/tapquote/docs/config.html), and [embedding and the JavaScript API](https://ragnar-lothbrok.github.io/tapquote/docs/embed.html). There is no HTTP API, because there is no server.
 
 One script tag, no dependencies. The form is placed where the tag is, inside a shadow root, so your page's styles and the form's styles do not mix.
 
@@ -248,19 +265,53 @@ The same setting changes the built-in wording, for example `"strings": { "en": {
 - A site with a strict content security policy must allow the script's address.
 - Needs a browser from about 2022 or later. The two-column layout needs container queries; without them the form stays in one column.
 - Tested in a Chromium browser and in jsdom. Not yet tested in Safari, Firefox or with a real screen reader.
+- A real WhatsApp send has not been tested, because the samples use a made-up number. Send yourself a test order before you share your form.
+- The Hindi was not written by a native speaker.
+
+## What is real and what is a sample
+
+- The WhatsApp button uses WhatsApp's own public `wa.me` link, which opens the customer's WhatsApp with the text filled in. tapquote does not use the WhatsApp Business API, does not send anything itself, and is not connected with WhatsApp.
+- The shops, prices and people in the samples are made up. The sample phone number, `910000000000`, is not a real number, so WhatsApp will say it cannot find it. The editor warns until you replace it.
+- There is no payment, stock, booking or order system behind the form. The message to the shop is the whole result.
+- The script address above loads the file from jsDelivr, a free public service that serves files from GitHub. You can copy the file to your own site instead.
 
 ## Working on it
 
-You need Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24. The tests use jsdom, which does not support the others.
+You need Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24, and npm. The tests use jsdom, which does not support the others. There is nothing else to install or configure: no database, no keys and no settings file.
 
 ```
+git clone https://github.com/ragnar-lothbrok/tapquote.git
+cd tapquote
 npm ci
 npm run build    # writes dist/tapquote.min.js
 npm test
 npm run serve    # http://127.0.0.1:4187/
 ```
 
-The widget is in `src`, the editor in `site/editor.js`. Commit `dist` with your change; the workflow checks that it matches.
+`npm run serve` is a small local server for looking at the samples, the editor and the docs. `PORT=4200 npm run serve` uses another port. Run `npm run build` again after changing anything in `src`.
+
+### Tests
+
+`npm test` runs all 72 tests in a few seconds. They cover every pricing rule and the order they apply in, rounding, config mistakes and their messages, the WhatsApp text, the built widget in a simulated browser, and that the docs match the code. To run one group, name its file: `node --test test/price.test.js`. The widget tests use the built file, so build first.
+
+The tests do not open a real browser. Check changes by hand at phone width and at desktop width as well.
+
+### Layout
+
+| Path | What it is |
+| --- | --- |
+| `src/` | The widget: money maths, config checks, the price engine, wording, the message and the form |
+| `dist/tapquote.min.js` | The built file that sites load. Commit it with your change; the workflow checks that it matches. |
+| `index.html`, `demo.html`, `editor.html`, `site/` | The samples page and the editor |
+| `templates/` | The five sample configs |
+| `docs/` | The docs site, in plain HTML and CSS |
+| `examples/embed.html` | A sample shop page with the form on it |
+| `test/` | The tests |
+| `scripts/` | The build and the local server |
+
+### Contributing
+
+Changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the rules the code follows, and how to propose a change.
 
 ### Publishing a version
 

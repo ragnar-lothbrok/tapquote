@@ -1,0 +1,93 @@
+// Fails when the docs fall behind the code.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { validate } from '../src/validate.js';
+import { price } from '../src/price.js';
+
+const read = (p) => readFileSync(p, 'utf8');
+const pages = readdirSync('docs').filter((f) => f.endsWith('.html'));
+const dom = (file) => new JSDOM(read(`docs/${file}`)).window.document;
+const codes = (doc) => new Set([...doc.querySelectorAll('code')].flatMap((c) => c.textContent.match(/[A-Za-z_][\w:-]*/g) || []));
+const names = (text) => [...text.matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1]);
+const { version } = JSON.parse(read('package.json'));
+
+test('the config page names every setting the checker accepts', () => {
+  const src = read('src/validate.js');
+  const lists = src.slice(src.indexOf('const TOP'), src.indexOf('function near'));
+  const inKeys = src.split('\n').filter((l) => /(?<![.\w])keys\(/.test(l)).join('\n');
+  const settings = new Set([...names(lists), ...names(inKeys)]);
+  assert.ok(settings.size > 55, `found only ${settings.size} settings`);
+  const have = codes(dom('config.html'));
+  const missing = [...settings].filter((s) => !have.has(s));
+  assert.deepEqual(missing, [], 'add these to docs/config.html');
+});
+
+test('the config page states the real limits', () => {
+  const text = dom('config.html').querySelector('#limits + .tw').textContent.replace(/\s+/g, ' ');
+  const src = read('src/validate.js');
+  for (const [what, pattern, shown] of [
+    ['questions', /fields\.length > (\d+)/, /Questions in a form\s*(\d+)/],
+    ['options', /list\.length > (\d+)/, /in one question\s*(\d+)/],
+    ['discounts', /discounts\.length > (\d+)/, /Discounts\s*(\d+)/],
+  ]) assert.equal(shown.exec(text)[1], pattern.exec(src)[1], what);
+  assert.match(text, new RegExp(`WhatsApp link\\s*${/MAX_LINK = (\d+)/.exec(read('src/message.js'))[1].replace(/(\d)(\d{3})$/, '$1,$2')} `));
+});
+
+test('the example on the config page is valid and priced as the API page says', () => {
+  const cfg = JSON.parse(dom('config.html').querySelector('#example + pre').textContent);
+  assert.deepEqual(validate(cfg).errors, []);
+  assert.equal(price(cfg, { size: 'one' }).total, 85000);
+  assert.match(dom('embed.html').querySelector('#price ~ pre').textContent, /85000/);
+});
+
+test('the API page names every function, attribute, result field and code', () => {
+  const have = codes(dom('embed.html'));
+  const index = read('src/index.js');
+  const exported = /export \{([^}]+)\}/.exec(index)[1].split(',').map((s) => s.trim()).concat('version');
+  const attributes = [...index.matchAll(/getAttribute\('(data-[a-z]+)'\)/g)].map((m) => m[1]);
+  const cfg = { tapquote: 1, title: 'T', shop: { name: 'S', whatsapp: '910000000000' }, currency: 'INR', fields: [{ id: 'a', type: 'text', label: 'A' }] };
+  const result = Object.keys(price(cfg, {}));
+  const widget = read('src/widget.js');
+  const form = [...widget.slice(widget.lastIndexOf('return {')).matchAll(/^\s+(\w+)[:,]/gm)].map((m) => m[1]).filter((n) => n !== 'showError');
+  const detail = /detail: \{([^}]+)\}/.exec(widget)[1].split(',').map((s) => s.split(':')[0].trim());
+  const problemCodes = [...new Set([...read('src/price.js').matchAll(/bad\('(\w+)'/g)].map((m) => m[1]))];
+  const kinds = [...new Set([...read('src/price.js').matchAll(/kind: '(\w+)'/g)].map((m) => m[1]))];
+  assert.ok(exported.length >= 7 && attributes.length === 3 && result.length >= 10 && form.length >= 4 && detail.length === 4 && problemCodes.length === 8 && kinds.length >= 4);
+  const all = [...exported, ...attributes, ...result, ...form, ...detail, ...problemCodes, ...kinds, 'base', 'item', 'tapquote:send', 'onchange', 'language'];
+  assert.deepEqual(all.filter((n) => !have.has(n)), [], 'add these to docs/embed.html');
+});
+
+test('docs pages load nothing from outside and every local link works', () => {
+  assert.deepEqual(pages.sort(), ['config.html', 'embed.html', 'index.html']);
+  for (const file of pages) {
+    const doc = dom(file);
+    for (const e of doc.querySelectorAll('script[src],link[href],img[src],iframe[src],source[src]')) {
+      const url = e.getAttribute('src') || e.getAttribute('href');
+      assert.doesNotMatch(url, /^(https?:)?\/\//, `${file} loads ${url}`);
+      assert.ok(existsSync(join('docs', url)), `${file}: ${url} is missing`);
+    }
+    assert.equal(doc.querySelectorAll('style').length, 0);
+    assert.doesNotMatch(read('docs/docs.css'), /@import|url\(/);
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href');
+      if (/^https:\/\//.test(href)) { assert.match(href, /^https:\/\/github\.com\/ragnar-lothbrok\/tapquote/, `${file}: ${href}`); continue; }
+      const [path, hash] = href.split('#');
+      const target = path ? join('docs', path.endsWith('/') ? `${path}index.html` : path) : `docs/${file}`;
+      assert.ok(existsSync(target), `${file}: ${href} is missing`);
+      if (hash && target.endsWith('.html')) assert.ok(new JSDOM(read(target)).window.document.getElementById(hash), `${file}: ${href} has no such heading`);
+    }
+    assert.match(doc.querySelector('footer').textContent, new RegExp(`tapquote ${version.replace(/\./g, '\\.')}\\.`));
+  }
+  assert.ok(read('docs/embed.html').includes(`tapquote@v${version}/dist/`));
+});
+
+test('links between the README, the guide and the site work', () => {
+  for (const file of ['README.md', 'CONTRIBUTING.md']) {
+    for (const m of read(file).matchAll(/\]\((?!https?:|#)([^)#]+)/g)) assert.ok(existsSync(join(dirname(file), m[1])), `${file}: ${m[1]} is missing`);
+  }
+  assert.match(read('README.md'), /\(CONTRIBUTING\.md\)/);
+  assert.match(read('index.html'), /href="docs\/"/);
+});

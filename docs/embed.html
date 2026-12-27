@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tapquote docs: embedding and API</title>
+<meta name="description" content="How to put a tapquote form on a page, and the JavaScript functions, result and event it offers.">
+<link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="page">
+<header class="nav"><b><a href="../">tapquote</a></b>
+<a href="./">Overview</a>
+<a href="config.html">Config file</a>
+<a href="embed.html" aria-current="page">Embedding and API</a>
+<a href="../editor.html">Editor</a>
+<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
+<main>
+<h1>Embedding and API</h1>
+<p class="lead">tapquote has no server and no HTTP API. What it offers is a script tag, a few JavaScript functions and one event.</p>
+<ul class="toc">
+<li><a href="#tag">The script tag</a></li><li><a href="#attributes">Attributes</a></li><li><a href="#mount">TapQuote.mount</a></li><li><a href="#validate">TapQuote.validate</a></li><li><a href="#price">TapQuote.price</a></li><li><a href="#result">The result</a></li><li><a href="#event">The send event</a></li><li><a href="#other">Other values</a></li><li><a href="#style">Styles and page rules</a></li>
+</ul>
+
+<h2 id="tag">The script tag</h2>
+<p>The form appears where the tag is. Point it at a config file:</p>
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v0.1.0/dist/tapquote.min.js"
+        data-config="my-shop.json"&gt;&lt;/script&gt;</code></pre>
+<p>Or put the config inside the tag, which is what the editor's copied code does. Write <code>&lt;</code> as <code>\u003c</code> inside it, so that no text can close the tag early.</p>
+<pre><code>&lt;script src="tapquote.min.js"&gt;
+{ "tapquote": 1, "title": "Order a cake", ... }
+&lt;/script&gt;</code></pre>
+<p>To host the script yourself, copy <code>dist/tapquote.min.js</code> to your site. It is 50 KB, or 19 KB with gzip, and has no dependencies.</p>
+
+<h2 id="attributes">Attributes</h2>
+<div class="tw"><table>
+<tr><th>Attribute</th><th>Use</th></tr>
+<tr><td><code>data-config</code></td><td>Address of the JSON file. If it is on another site, that site must allow it to be read.</td></tr>
+<tr><td><code>data-target</code></td><td>A CSS selector, to show the form somewhere else on the page.</td></tr>
+<tr><td><code>data-language</code></td><td>Language to start in, such as <code>hi</code>.</td></tr>
+</table></div>
+
+<h2 id="mount">TapQuote.mount(element, config, options)</h2>
+<pre><code>const form = TapQuote.mount(document.querySelector('#shop'), config, { language: 'hi' });
+form.result();                           // the current price, see below
+form.update(newConfig);                  // keeps the answers
+form.update(newConfig, { reset: true }); // clears them
+form.destroy();</code></pre>
+<div class="tw"><table>
+<tr><th>Part</th><th>Meaning</th></tr>
+<tr><td><code>element</code></td><td>Where the form goes. It is added inside, in its own shadow root.</td></tr>
+<tr><td><code>config</code></td><td>The config as an object, not as text.</td></tr>
+<tr><td><code>options.language</code></td><td>Language to start in. Without it, the config's <code>language</code>.</td></tr>
+<tr><td><code>options.onchange</code></td><td>A function called with the result each time an answer changes.</td></tr>
+<tr><td><code>form.result()</code></td><td>The result for what is filled in so far, or <code>null</code> if the config is wrong or the order is too large to price.</td></tr>
+<tr><td><code>form.update()</code></td><td>Shows a new config.</td></tr>
+<tr><td><code>form.destroy()</code></td><td>Removes the form.</td></tr>
+<tr><td><code>form.host</code></td><td>The element that holds the shadow root.</td></tr>
+</table></div>
+
+<h2 id="validate">TapQuote.validate(config)</h2>
+<p>Returns <code>{ errors, warnings }</code>. Each entry is <code>{ path, message }</code>, such as <code>{ path: "shop.whatsapp", message: "Enter the number with its country code…" }</code>. A config with no errors is safe to show. Warnings are things to fix before publishing, such as the sample phone number.</p>
+
+<h2 id="price">TapQuote.price(config, answers)</h2>
+<p>Works out a price without showing anything. Validate the config first, because <code>price</code> expects a correct one. <code>TapQuote.defaults(config)</code> gives the answers a form starts with.</p>
+<pre><code>// Using the example from the config page
+const r = TapQuote.price(config, { size: 'one' });
+r.total;        // 85000, which is ₹850
+r.total / 100;  // 850</code></pre>
+<div class="tw"><table>
+<tr><th>Question type</th><th>Shape of its answer</th></tr>
+<tr><td>choice</td><td>an option id: <code>"one"</code></td></tr>
+<tr><td>multi</td><td>a list of option ids: <code>["photo", "candles"]</code></td></tr>
+<tr><td>quantity, size</td><td>a number as text: <code>"12"</code></td></tr>
+<tr><td>size with dimensions</td><td><code>{ "length": "12.5", "width": "10" }</code></td></tr>
+<tr><td>box</td><td>a count for each item id: <code>{ "tea": 2, "honey": 1 }</code></td></tr>
+<tr><td>text</td><td>the text</td></tr>
+<tr><td>date</td><td><code>"2027-01-15"</code></td></tr>
+</table></div>
+
+<h2 id="result">The result</h2>
+<p class="note">Prices in the config file are in rupees, but every amount in the result is a whole number of paise. ₹850 comes back as <code>85000</code>. Divide by 100 before you show it. The same goes for cents. Yen has no smaller unit, so ¥850 is <code>850</code>. Kuwaiti dinar has three decimal places, so divide by 1000.</p>
+<div class="tw"><table>
+<tr><th>In the result</th><th>Meaning</th></tr>
+<tr><td><code>total</code></td><td>The price, in paise or cents.</td></tr>
+<tr><td><code>low</code>, <code>high</code></td><td>The estimate range. Both equal <code>total</code> if there is no range.</td></tr>
+<tr><td><code>subtotal</code>, <code>discount</code></td><td>The price before discounts, and the amount taken off.</td></tr>
+<tr><td><code>estimate</code></td><td><code>true</code> if the shop marked the price as an estimate.</td></tr>
+<tr><td><code>complete</code></td><td><code>true</code> if every required answer is there and valid.</td></tr>
+<tr><td><code>problems</code></td><td>What is missing or wrong. Each has the question's id as <code>field</code>, and a <code>code</code>: <code>required</code>, <code>number</code>, <code>whole</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>pickMin</code> or <code>pickMax</code>.</td></tr>
+<tr><td><code>lines</code></td><td>The breakdown. Each has an <code>amount</code> and a <code>kind</code>: <code>base</code>, <code>item</code>, <code>multiplier</code>, <code>discount</code>, <code>minimum</code> or <code>extra</code>. The amounts add up to <code>total</code>.</td></tr>
+<tr><td><code>next</code></td><td>The nearest discount not yet earned, with the <code>amount</code> or <code>units</code> still needed, or <code>null</code>.</td></tr>
+<tr><td><code>fields</code></td><td>The questions now on screen, each with its visible options and the answer as read.</td></tr>
+</table></div>
+
+<h2 id="event">The send event</h2>
+<p>The page gets a <code>tapquote:send</code> event when a customer taps the WhatsApp button on a complete form.</p>
+<pre><code>document.addEventListener('tapquote:send', (e) =&gt; {
+  const { total, low, high, currency } = e.detail;
+  console.log(total / 100, currency);  // 850 'INR'
+});</code></pre>
+<p>The amounts are in paise or cents, as above. The event means the button was tapped. Nobody can tell from the page whether the message was sent.</p>
+
+<h2 id="other">Other values</h2>
+<div class="tw"><table>
+<tr><th>Name</th><th>Meaning</th></tr>
+<tr><td><code>TapQuote.version</code></td><td>The version, such as <code>"0.1.0"</code>.</td></tr>
+<tr><td><code>TapQuote.languages</code></td><td>The built-in wording, by language code.</td></tr>
+<tr><td><code>TapQuote.SAMPLE_NUMBER</code></td><td>The made-up phone number the samples use. <code>validate</code> warns while a config still has it.</td></tr>
+</table></div>
+
+<h2 id="style">Styles and page rules</h2>
+<ul>
+<li>The form lives in a shadow root, so the page's styles do not change it and its styles do not leak out. The one setting for looks is <code>theme.color</code>.</li>
+<li>It fits the width it is given: one column when narrow, with the price box beside the questions from 720 pixels.</li>
+<li>A page with a strict content security policy must allow the script's address, and the address of the config file if <code>data-config</code> is used.</li>
+<li>Printing uses a small hidden frame with the order as plain text.</li>
+</ul>
+</main>
+<footer>tapquote 0.1.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
+</div>
+</body>
+</html>
