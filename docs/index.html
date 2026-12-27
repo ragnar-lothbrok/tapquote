@@ -14,6 +14,7 @@
 <a href="./" aria-current="page">Overview</a>
 <a href="config.html">Config file</a>
 <a href="embed.html">Embedding and API</a>
+<a href="#local">Run it locally</a>
 <a href="../editor.html">Editor</a>
 <a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
 <main>
@@ -54,6 +55,27 @@
 <li><b>Shop</b><span>The shop reads the message, checks the price against its own list and replies.</span></li>
 </ol>
 <p>There is no server anywhere in this. tapquote never sees an order, and it cannot tell whether a message was sent.</p>
+
+<h2 id="local">Run it locally</h2>
+<p>You need Git, and Node with npm: Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24. There is no database, no account and no settings file.</p>
+<ol>
+<li>Get the code and go into its folder.
+<pre><code>git clone https://github.com/ragnar-lothbrok/tapquote.git
+cd tapquote</code></pre></li>
+<li>Install the two tools used for building and testing. It ends with <code>found 0 vulnerabilities</code>.
+<pre><code>npm ci</code></pre></li>
+<li>Build the widget. It prints the file name and its size: <code>dist/tapquote.min.js  50.2 KB, 18.9 KB gzipped</code>.
+<pre><code>npm run build</code></pre></li>
+<li>Start the local server. It prints <code>http://127.0.0.1:4187/</code> and keeps running.
+<pre><code>npm run serve</code></pre></li>
+<li>Open <code>http://127.0.0.1:4187/</code> in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at <code>/editor.html</code> and these docs are at <code>/docs/</code>. There is nothing to sign in to.</li>
+</ol>
+<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 73</code> and <code>fail 0</code>.</p>
+<pre><code>npm test</code></pre>
+<p><b>Stop the server</b> by pressing Ctrl and C in the terminal where it is running.</p>
+<p>If port 4187 is taken, choose another one. The server then prints that address instead.</p>
+<pre><code>PORT=4200 npm run serve</code></pre>
+<p>After changing anything in <code>src</code>, run <code>npm run build</code> again and reload the page, because the pages load the built file.</p>
 
 <h2 id="limits">What it does not do</h2>
 <p class="note">The price is not protected. The customer can change the message before sending it, and anyone can read the prices in the page. The shop must confirm every order.</p>

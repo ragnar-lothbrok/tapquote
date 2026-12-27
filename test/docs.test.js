@@ -91,3 +91,25 @@ test('links between the README, the guide and the site work', () => {
   assert.match(read('README.md'), /\(CONTRIBUTING\.md\)/);
   assert.match(read('index.html'), /href="docs\/"/);
 });
+
+test('the README and the docs give the same steps to run it locally', () => {
+  const readme = read('README.md');
+  const section = readme.slice(readme.indexOf('## Run it locally'), readme.indexOf('## For developers'));
+  assert.ok(readme.indexOf('## Run it locally') > 0 && readme.indexOf('## Run it locally') < readme.indexOf('## The config file'));
+  const fromReadme = [...section.matchAll(/```\n([^]*?)```/g)].flatMap((m) => m[1].split('\n')).map((l) => l.trim()).filter(Boolean);
+  const doc = dom('index.html');
+  const fromDocs = [];
+  for (let e = doc.getElementById('local').nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) {
+    for (const pre of e.matches('pre') ? [e] : e.querySelectorAll('pre')) fromDocs.push(...pre.textContent.split('\n').map((l) => l.trim()).filter(Boolean));
+  }
+  assert.ok(fromDocs.length >= 7, 'the docs page has the commands');
+  assert.deepEqual(fromDocs, fromReadme);
+  const scripts = JSON.parse(read('package.json')).scripts;
+  for (const c of fromDocs) { const m = /npm run (\w+)/.exec(c); if (m) assert.ok(scripts[m[1]], c); }
+  const port = /PORT \|\| (\d+)/.exec(read('scripts/serve.mjs'))[1];
+  for (const text of [section, doc.querySelector('main').textContent]) {
+    assert.ok(text.includes(`http://127.0.0.1:${port}/`));
+    assert.match(text, /Ctrl and C/);
+  }
+  for (const page of pages) assert.ok(dom(page).querySelector('header a[href$="#local"]'), `${page} links to the steps`);
+});

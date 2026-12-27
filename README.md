@@ -36,6 +36,53 @@ It is free, and all you need to begin is a WhatsApp number. There is nothing to 
 
 **Always check the price before you accept an order.** The message is ordinary text on the customer's phone, and they can edit it before sending. Treat it as a request, not a bill.
 
+## Run it locally
+
+You need Git, and Node with npm: Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24. There is no database, no account and no settings file.
+
+1. Get the code and go into its folder.
+
+   ```
+   git clone https://github.com/ragnar-lothbrok/tapquote.git
+   cd tapquote
+   ```
+
+2. Install the two tools used for building and testing. It ends with `found 0 vulnerabilities`.
+
+   ```
+   npm ci
+   ```
+
+3. Build the widget. It prints the file name and its size: `dist/tapquote.min.js  50.2 KB, 18.9 KB gzipped`.
+
+   ```
+   npm run build
+   ```
+
+4. Start the local server. It prints `http://127.0.0.1:4187/` and keeps running.
+
+   ```
+   npm run serve
+   ```
+
+5. Open `http://127.0.0.1:4187/` in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at `/editor.html` and the docs are at `/docs/`. There is nothing to sign in to.
+
+**Run the tests** in a second terminal, or after stopping the server. Near the end it should say `pass 73` and `fail 0`.
+
+```
+npm test
+```
+
+**Stop the server** by pressing Ctrl and C in the terminal where it is running.
+
+If port 4187 is taken, choose another one. The server then prints that address instead.
+
+```
+PORT=4200 npm run serve
+```
+
+After changing anything in `src`, run `npm run build` again and reload the page, because the pages load the built file.
+
 ## For developers
 
 The [docs site](https://ragnar-lothbrok.github.io/tapquote/docs/) has the same reference as below, split into pages: an [overview](https://ragnar-lothbrok.github.io/tapquote/docs/), the [config file](https://ragnar-lothbrok.github.io/tapquote/docs/config.html), and [embedding and the JavaScript API](https://ragnar-lothbrok.github.io/tapquote/docs/embed.html). There is no HTTP API, because there is no server.
@@ -277,22 +324,11 @@ The same setting changes the built-in wording, for example `"strings": { "en": {
 
 ## Working on it
 
-You need Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24, and npm. The tests use jsdom, which does not support the others. There is nothing else to install or configure: no database, no keys and no settings file.
-
-```
-git clone https://github.com/ragnar-lothbrok/tapquote.git
-cd tapquote
-npm ci
-npm run build    # writes dist/tapquote.min.js
-npm test
-npm run serve    # http://127.0.0.1:4187/
-```
-
-`npm run serve` is a small local server for looking at the samples, the editor and the docs. `PORT=4200 npm run serve` uses another port. Run `npm run build` again after changing anything in `src`.
+Set-up is under [Run it locally](#run-it-locally) above. The tests use jsdom, which is why the older Node versions are not supported.
 
 ### Tests
 
-`npm test` runs all 72 tests in a few seconds. They cover every pricing rule and the order they apply in, rounding, config mistakes and their messages, the WhatsApp text, the built widget in a simulated browser, and that the docs match the code. To run one group, name its file: `node --test test/price.test.js`. The widget tests use the built file, so build first.
+`npm test` runs all 73 tests in a few seconds. They cover every pricing rule and the order they apply in, rounding, config mistakes and their messages, the WhatsApp text, the built widget in a simulated browser, and that the docs match the code. To run one group, name its file: `node --test test/price.test.js`. The widget tests use the built file, so build first.
 
 The tests do not open a real browser. Check changes by hand at phone width and at desktop width as well.
 
