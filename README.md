@@ -23,6 +23,336 @@ It is for shop owners who quote the same kind of job again and again, and for th
 - **English and Hindi**, with more languages added in the config file. Rupees are shown the Indian way, as in ₹1,30,500, and other currencies in their own style.
 - **Small and self-contained:** one 54 KB file, no dependencies, no server, no account, no tracking.
 
+## Architecture and design
+
+tapquote runs only in the browser. There is no server of its own and no database. The customer's answers stay on the page until the customer sends the WhatsApp message.
+
+### Architecture diagram
+
+```mermaid
+flowchart LR
+  subgraph repo["This project on GitHub"]
+    src["Widget source"]
+    build["Build script"]
+    dist["Built script"]
+    pages["Samples, editor and docs pages"]
+    templates["Sample configs"]
+    tests["Tests and workflow"]
+  end
+
+  subgraph hosting["Static file hosting"]
+    ghp["GitHub Pages"]
+    cdn["jsDelivr"]
+    shopsite["The shop's own website"]
+  end
+
+  subgraph ownerbrowser["Shop owner's browser"]
+    editor["Editor page"]
+    saved["Browser storage"]
+    files["Downloaded files"]
+  end
+
+  subgraph customerbrowser["Customer's browser"]
+    loader["Embed script"]
+    checker["Config checker"]
+    engine["Price engine"]
+    form["Form in a shadow root"]
+    writer["Message writer"]
+  end
+
+  wa["WhatsApp"]
+
+  src --> build --> dist
+  tests -. checks .-> src
+  dist --> ghp
+  pages --> ghp
+  templates --> ghp
+  dist -- "version tag" --> cdn
+
+  ghp -- "pages and sample configs" --> editor
+  editor <--> saved
+  editor --> files
+  files -- "the owner uploads them" --> shopsite
+
+  cdn -- "script" --> loader
+  shopsite -- "page, config and pictures" --> loader
+  loader --> form
+  form -- "config" --> checker
+  checker -- "errors, if any" --> form
+  form -- "answers" --> engine
+  engine -- "price and problems" --> form
+  form --> writer
+  writer -- "link the customer taps" --> wa
+```
+
+Every arrow into a browser is a download of a static file. The only arrow out is the WhatsApp link, and it is followed only when the customer taps it. Nothing else is sent anywhere: no answers, no prices, no usage figures.
+
+| Part | What it does | Code |
+| --- | --- | --- |
+| Widget source | All the logic that runs on a shop's page | `src/` |
+| Build script | Bundles the source into one file with esbuild | `scripts/build.mjs` |
+| Built script | The single file that sites load. It is committed, so a version tag can be served as it is. | `dist/tapquote.min.js` |
+| Samples, editor and docs pages | Plain pages served by GitHub Pages from the repository root | `index.html`, `demo.html`, `editor.html`, `site/`, `docs/`, `examples/` |
+| Sample configs | Five made-up shops used by the samples page and the editor | `templates/` |
+| Tests and workflow | Tests run with Node. The workflow also checks that the built script matches the source. | `test/`, `.github/workflows/test.yml` |
+| Embed script | Finds its own script tag, reads the config from it or from the address in `data-config`, and starts the form | `src/index.js` |
+| Config checker | Finds mistakes in a config and says where they are. The form calls it first and shows nothing else if there is a mistake. | `src/validate.js` |
+| Price engine | Works out the price lines, the total and what is still missing from the answers | `src/price.js`, `src/money.js`, `src/dates.js` |
+| Form | Draws the questions inside a shadow root and redraws the price after every change | `src/widget.js`, `src/style.js` |
+| Message writer | Writes the order as text in the chosen language and builds the WhatsApp link | `src/words.js`, `src/message.js`, `src/lang/` |
+| Editor page | Lets an owner build a config with a live preview, and export it | `editor.html`, `site/editor.js`, `site/editor.css` |
+| Local server | Serves the folder on your own machine while you work. It is not used anywhere else. | `scripts/serve.mjs` |
+
+GitHub Pages, jsDelivr, the shop's website and WhatsApp are outside the project. A shop can skip jsDelivr by copying the built script to its own site.
+
+### Main flows
+
+**A customer gets a price and sends the order**
+
+```mermaid
+sequenceDiagram
+  actor Customer
+  participant Page as Shop page
+  participant Loader as Embed script
+  participant Checker as Config checker
+  participant Form
+  participant Engine as Price engine
+  participant Writer as Message writer
+  participant WhatsApp
+
+  Customer->>Page: opens the page
+  Page->>Loader: loads the script
+  Loader->>Page: reads the config from the tag or its address
+  Loader->>Form: mount(config)
+  Form->>Checker: validate(config)
+  alt the config has a mistake
+    Checker-->>Form: list of errors
+    Form-->>Customer: asks them to contact the shop directly
+  else the config is correct
+    Checker-->>Form: no errors
+    Form->>Engine: price(config, default answers)
+    Engine-->>Form: lines, total, problems
+    Form-->>Customer: questions and the starting price
+  end
+  loop every change
+    Customer->>Form: picks, types or changes a number
+    Form->>Engine: price(config, answers)
+    Engine-->>Form: lines, total, next discount, problems
+    Form->>Writer: write the order
+    Writer-->>Form: message text and link
+    Form-->>Customer: new total and breakdown
+  end
+  Customer->>Form: taps send
+  alt something required is missing
+    Form-->>Customer: shows the problem and moves to it
+  else everything is answered
+    Form->>Page: tapquote send event with the total
+    Form->>WhatsApp: opens the link with the order as text
+    Customer->>WhatsApp: presses send
+  end
+```
+
+**A shop owner makes a form**
+
+```mermaid
+sequenceDiagram
+  actor Owner
+  participant Editor as Editor page
+  participant Storage as Browser storage
+  participant Preview as Live preview
+  participant Site as Shop website
+
+  Owner->>Editor: opens the editor
+  Editor->>Storage: reads the saved form
+  alt nothing saved yet
+    Editor->>Editor: loads the cake sample config
+  end
+  loop every edit
+    Owner->>Editor: changes a question, a price or a rule
+    Editor->>Storage: saves the config
+    Editor->>Preview: update(config)
+    Preview-->>Owner: the real form, or the mistake to fix
+  end
+  Owner->>Editor: copies the code or downloads a ready page
+  Editor-->>Owner: script tag with the config inside, or one page file
+  Owner->>Site: pastes the code or uploads the file
+```
+
+The preview in the editor is the same widget that customers get, so what the owner sees is what will be shown.
+
+### Data model
+
+There is no database. The project works with three structures: the config a shop writes, the answers a customer gives, and the result the price engine returns.
+
+```mermaid
+classDiagram
+  class Config {
+    tapquote
+    title
+    intro
+    currency
+    locale
+    language
+    languages
+    strings
+    discountMode
+    minimumCharge
+    note
+  }
+  class Shop {
+    name
+    whatsapp
+  }
+  class Theme {
+    color
+  }
+  class Base {
+    label
+    amount
+  }
+  class Estimate {
+    below
+    above
+    roundTo
+  }
+  class Question {
+    id
+    type
+    label
+    help
+    required
+    extra
+    min
+    max
+    step
+    default
+    unit
+    unitOne
+    dimensions
+    maxLength
+    multiline
+    placeholder
+    minDays
+    maxDays
+    closedDays
+    closedDates
+  }
+  class Option {
+    id
+    label
+    help
+    image
+    max
+  }
+  class Price {
+    fixed amount
+    perUnit with of
+    tiers with mode and of
+    multiply with on
+  }
+  class Tier {
+    upTo
+    rate
+  }
+  class Condition {
+    field
+    is
+    not
+    atLeast
+    atMost
+    answered
+    all
+    any
+  }
+  class Discount {
+    label
+    percent
+    amount
+    maxAmount
+    when
+  }
+  class Answers {
+    one value per question id
+  }
+  class Result {
+    lines
+    subtotal
+    discount
+    total
+    low
+    high
+    estimate
+    next
+    fields
+    problems
+    complete
+  }
+  class Line {
+    kind
+    amount
+  }
+  class Problem {
+    field
+    code
+  }
+
+  Config "1" *-- "1" Shop
+  Config "1" *-- "0..1" Theme
+  Config "1" *-- "0..1" Base
+  Config "1" *-- "0..1" Estimate
+  Config "1" *-- "1..60" Question : fields
+  Config "1" *-- "0..30" Discount : discounts
+  Question "1" *-- "0..100" Option : options or items
+  Question "1" *-- "0..1" Price
+  Option "1" *-- "0..1" Price
+  Price "1" *-- "0..*" Tier
+  Question "1" *-- "0..1" Condition : showIf
+  Option "1" *-- "0..1" Condition : showIf
+  Condition ..> Question : looks at an earlier one
+  Discount ..> Question : can depend on one
+  Answers ..> Question : keyed by id
+  Result "1" *-- "0..*" Line
+  Result "1" *-- "0..*" Problem
+  Line ..> Question : which answer it came from
+  Problem ..> Question : which answer is wrong
+```
+
+Not every question uses every setting: the table under [Questions](#questions) says which setting belongs to which type. A line's `kind` is one of `base`, `item`, `multiplier`, `discount`, `minimum` or `extra`.
+
+**Where state is kept**
+
+| What | Where | How long |
+| --- | --- | --- |
+| The config | A JSON file on the shop's site, or JSON written inside the script tag | Until the shop changes it |
+| A customer's answers | Memory of the page only | Until the page is closed or reloaded |
+| The form being made in the editor | The browser's `localStorage`, under the key `tapquote-editor` | Until the owner clears it or the browser's data |
+| Undo steps in the editor | Memory of the page only | Until the page is closed |
+
+**Files read and written**
+
+| File | Format | Read by | Written by |
+| --- | --- | --- | --- |
+| Config | JSON, described under [The config file](#the-config-file) | The embed script and the editor | The editor's **Save a copy of my form**, or by hand |
+| Embed code | One `script` tag with the config inside as JSON | Any web page | The editor's **Copy code for my website** |
+| Ready page | One HTML file that holds the built script and the config | A browser | The editor's **Download a ready page** |
+| Pictures | A JPG, PNG, WebP or GIF file on the shop's site, or the picture written into the config as text | The form | The editor, which makes a small JPG |
+| Order | Plain text inside a `https://wa.me/` link, on the clipboard, or on a printed page | WhatsApp and the shop | The message writer |
+
+Amounts in a config are written as ordinary numbers, such as `450` or `12.50`. Inside the engine and in the result they are whole paise or cents.
+
+### Design decisions
+
+- **No server and no database.** A shop needs nothing to run or pay for, and there is no stored customer data to look after. The cost is that prices are not secret and nothing is remembered.
+- **Rules are data, never code.** The config can only pick from a fixed set of price kinds and conditions, and nothing in it is ever run as a program. A bad config cannot do more than show a wrong price.
+- **The config is checked in full before anything is shown.** A typing mistake gives a message that says where it is, in place of a form that quietly charges the wrong amount.
+- **Money is counted in whole paise or cents with exact decimal maths.** Each line is rounded once, and the total is the sum of the rounded lines, so the breakdown always adds up to the total.
+- **Conditions only look at earlier questions.** One pass from top to bottom settles what is shown and what is charged, and a loop of questions hiding each other cannot happen.
+- **The form lives in a shadow root and all text is written as text.** The shop's page styles cannot break the form, the form's styles cannot leak out, and words from a config can never become markup.
+- **The customer always presses send.** tapquote only opens WhatsApp with the text filled in. It cannot send a message for anyone.
+- **Pictures come only from the shop's own site or from inside the config.** Showing a form never contacts another website.
+- **The built script is committed and loaded by version tag.** A page that points at a tag keeps getting the same file, and the workflow fails if the built script and the source differ.
+- **No dependencies at run time.** Two tools are used for building and testing only, so the script a shop loads contains this project's code and nothing else.
+
 ## Quick start for shop owners
 
 It is free, and all you need to begin is a WhatsApp number. There is nothing to install, no account to make and no code to write.
