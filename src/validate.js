@@ -1,7 +1,7 @@
 // Checks a shop's config file and explains problems in plain words.
 // The file is only ever read as data. Nothing in it is run.
 import { dec, currencyDigits } from './money.js';
-import { WEEKDAYS, isRealDate } from './dates.js';
+import { WEEKDAYS, isRealDate, isTimeZone } from './dates.js';
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -15,7 +15,7 @@ const MAX_PICTURE = 200000;
 const MAX_PICTURES = 2500000;
 
 const TOP = ['tapquote', 'title', 'intro', 'shop', 'currency', 'locale', 'language', 'languages', 'strings', 'theme',
-  'base', 'fields', 'discounts', 'discountMode', 'minimumCharge', 'estimate', 'note'];
+  'base', 'fields', 'discounts', 'discountMode', 'minimumCharge', 'estimate', 'note', 'remember'];
 const COMMON = ['id', 'type', 'label', 'help', 'required', 'showIf'];
 const FIELD_KEYS = {
   choice: ['options', 'default', 'extra'],
@@ -45,6 +45,9 @@ function near(word, list) {
 
 /** Digits only, so "+91 98765 43210" and "91-98765-43210" both work. */
 export const cleanPhone = (p) => String(p ?? '').replace(/[\s()+.-]/g, '');
+
+/** Codes match in any mix of capitals and spaces. */
+export const cleanCode = (c) => String(c ?? '').replace(/\s/g, '').toUpperCase().slice(0, 40);
 
 /** Returns { errors, warnings }. Each entry is { path, message }. */
 export function validate(cfg) {
@@ -98,7 +101,8 @@ export function validate(cfg) {
 
   if (!isObj(cfg.shop)) err('shop', 'Add your shop name and WhatsApp number here.');
   else {
-    keys(cfg.shop, ['name', 'whatsapp'], 'shop');
+    keys(cfg.shop, ['name', 'whatsapp', 'timeZone'], 'shop');
+    if (cfg.shop.timeZone !== undefined && !isTimeZone(cfg.shop.timeZone)) err('shop.timeZone', 'Use a time zone name such as Asia/Kolkata.');
     text(cfg.shop.name, 'shop.name');
     const p = cleanPhone(cfg.shop.whatsapp);
     if (!['string', 'number'].includes(typeof cfg.shop.whatsapp) || !/^[1-9]\d{7,14}$/.test(p)) {
@@ -142,6 +146,7 @@ export function validate(cfg) {
     if (!isObj(cfg.base)) err('base', 'This must have a label and an amount.');
     else { keys(cfg.base, ['label', 'amount'], 'base'); text(cfg.base.label, 'base.label'); amount(cfg.base.amount, 'base.amount'); }
   }
+  bool(cfg.remember, 'remember');
   if (cfg.minimumCharge !== undefined) amount(cfg.minimumCharge, 'minimumCharge');
   if (cfg.estimate !== undefined && typeof cfg.estimate !== 'boolean') {
     const e = cfg.estimate;
@@ -308,27 +313,33 @@ export function validate(cfg) {
       list.forEach((o, n) => {
         const op = `${path}.${listKey}[${n}]`;
         if (!isObj(o)) { err(op, 'This must be a group in { }.'); return; }
-        keys(o, ['id', 'label', 'help', 'price', 'showIf', 'image'].concat(f.type === 'box' ? ['max'] : []), op);
+        keys(o, ['id', 'label', 'help', 'price', 'showIf', 'image', 'soldOut'].concat(f.type === 'box' ? ['max'] : []), op);
         if (id(o.id, `${op}.id`, seen)) seen.add(o.id);
         text(o.label, `${op}.label`);
         text(o.help, `${op}.help`, { optional: true, max: 500 });
         price(o.price, `${op}.price`, f, f.type === 'box' ? 'item' : 'option');
         if (o.showIf !== undefined) condition(o.showIf, `${op}.showIf`, i);
+        bool(o.soldOut, `${op}.soldOut`);
         if (o.image !== undefined) pictures += image(o.image, `${op}.image`);
         if (o.max !== undefined && f.type === 'box') num(o.max, `${op}.max`, { min: 1, max: MAX_UNITS, whole: true });
       });
-      if (f.type !== 'choice') {
+      if (f.required && list.every((o) => isObj(o) && o.soldOut)) err(`${path}.${listKey}`, 'Everything here is sold out, so nobody could answer. Bring one back, or let customers skip this question.');
+      else if (f.type !== 'choice') {
         const okMin = f.min === undefined || num(f.min, `${path}.min`, { max: MAX_UNITS, whole: true });
         const okMax = f.max === undefined || num(f.max, `${path}.max`, { min: 1, max: MAX_UNITS, whole: true });
         if (okMin && okMax && f.min !== undefined && f.max !== undefined && f.min > f.max) err(`${path}.min`, '"min" is larger than "max".');
-        const most = f.type === 'multi' ? list.length
-          : list.every((o) => isObj(o) && o.max !== undefined) ? list.reduce((s, o) => s + o.max, 0) : Infinity;
+        const left = list.filter((o) => isObj(o) && !o.soldOut);
+        const most = f.type === 'multi' ? left.length
+          : left.every((o) => o.max !== undefined) ? left.reduce((s, o) => s + o.max, 0) : Infinity;
         if (okMin && f.min > most) err(`${path}.min`, `Customers can pick only ${most} here, so they could never reach ${f.min}.`);
       }
       if (f.default !== undefined) {
         if (f.type === 'multi' && !Array.isArray(f.default)) err(`${path}.default`, 'This must be a list of option ids.');
         else if (f.type === 'choice' && typeof f.default !== 'string') err(`${path}.default`, 'This must be one option id.');
-        else for (const d of [].concat(f.default)) if (!seen.has(d)) err(`${path}.default`, `There is no option with the id "${String(d).slice(0, 40)}".`);
+        else for (const d of [].concat(f.default)) {
+          if (!seen.has(d)) err(`${path}.default`, `There is no option with the id "${String(d).slice(0, 40)}".`);
+          else if (list.some((o) => isObj(o) && o.id === d && o.soldOut)) err(`${path}.default`, 'The option chosen at the start is sold out. Choose another one.');
+        }
       }
     }
     if (f.type === 'quantity' || f.type === 'size') {
@@ -378,10 +389,16 @@ export function validate(cfg) {
   if (cfg.discountMode !== undefined && !['best', 'all'].includes(cfg.discountMode)) err('discountMode', 'Use "best" or "all".');
   if (cfg.discounts !== undefined) {
     if (!Array.isArray(cfg.discounts) || cfg.discounts.length > 30) err('discounts', 'This must be a list of up to 30 discounts.');
-    else cfg.discounts.forEach((d, i) => {
+    else { const codes = new Set(); cfg.discounts.forEach((d, i) => {
       const path = `discounts[${i}]`;
       if (!isObj(d)) { err(path, 'Each discount must be a group in { }.'); return; }
-      keys(d, ['label', 'percent', 'amount', 'maxAmount', 'when'], path);
+      keys(d, ['label', 'percent', 'amount', 'maxAmount', 'when', 'code'], path);
+      if (d.code !== undefined) {
+        const c = cleanCode(d.code);
+        if (typeof d.code !== 'string' || !/^[A-Z0-9-]{3,20}$/.test(c)) err(`${path}.code`, 'Use 3 to 20 letters, digits or hyphens, such as DIWALI10.');
+        else if (codes.has(c)) err(`${path}.code`, `The code "${c}" is used twice. Each one must be different.`);
+        codes.add(c);
+      }
       text(d.label, `${path}.label`, { optional: true });
       if (own(d, 'percent') === own(d, 'amount')) err(path, 'Use either "percent" or "amount", not both.');
       else if (own(d, 'percent')) num(d.percent, `${path}.percent`, { above: true, max: 100 });
@@ -404,7 +421,7 @@ export function validate(cfg) {
       else if (num(d.when.atLeast, `${path}.when.atLeast`) && typeof t.f.max === 'number' && d.when.atLeast > t.f.max) {
         err(`${path}.when.atLeast`, `"${d.when.field}" allows at most ${t.f.max}, so nobody could reach this.`);
       }
-    });
+    }); }
   }
   return { errors, warnings };
 }

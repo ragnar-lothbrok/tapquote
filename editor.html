@@ -3,16 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Make your price form, tapquote</title>
+<title>Price form maker for WhatsApp orders | tapquote</title>
+<meta name="description" content="Make your own price form in the browser. Set questions, prices, discounts and dates, see a live preview, then copy the code for your website.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/tapquote/editor.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tapquote">
+<meta property="og:title" content="Price form maker for WhatsApp orders | tapquote">
+<meta property="og:description" content="Make your own price form in the browser. Set questions, prices, discounts and dates, see a live preview, then copy the code for your website.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/tapquote/editor.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cake order form beside a receipt printer that shows each choice, its price and the total">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Price form maker for WhatsApp orders | tapquote">
+<meta name="twitter:description" content="Make your own price form in the browser. Set questions, prices, discounts and dates, see a live preview, then copy the code for your website.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta name="theme-color" content="#2a312f">
 <link rel="icon" href="site/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site/site.css">
+<link rel="stylesheet" href="site/theme.css">
 <link rel="stylesheet" href="site/editor.css">
+<script src="site/theme.js"></script>
 </head>
 <body>
 <div class="page wide">
-<header class="nav"><b><a href="./">tapquote</a></b><a href="https://github.com/ragnar-lothbrok/tapquote#readme">Guide</a></header>
+<header class="nav"><b><a href="./">tapquote</a></b><a href="https://github.com/ragnar-lothbrok/tapquote#readme">Guide</a><button type="button" class="switch" hidden>Dark</button></header>
 <main>
-<h1>Make your price form</h1>
+<h1>Make your WhatsApp price form</h1>
 <p class="tip">Your work is saved in this browser only. Nothing is sent anywhere.</p>
 <div class="views" role="group" aria-label="View"><button type="button" id="v-edit" aria-pressed="true">Edit</button><button type="button" id="v-show" aria-pressed="false">Preview</button><button type="button" class="undo">Undo</button></div>
 <div class="cols" data-view="edit" id="cols">
@@ -23,6 +40,11 @@
 <div id="preview"></div>
 </section>
 </div>
+<section class="about">
+<h2>About this editor</h2>
+<p>Use it to build an order form that works out the price for your customers and hands you the order on WhatsApp. Start from a sample, change the questions and prices, and try it in the preview.</p>
+<p>When it is ready, copy the code into your website or download a page. Keep a copy of your form as a file, because your draft is saved only in this browser. The <a href="https://github.com/ragnar-lothbrok/tapquote#how-to-use-it">step-by-step guide</a> shows how to set bulk prices, discounts, closed days and a second language.</p>
+</section>
 </main>
 </div>
 <p id="toast" role="status" class="toast"></p>

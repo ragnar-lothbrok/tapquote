@@ -21,7 +21,7 @@ function build(cfg, result, s, level) {
     if (x.field.type === 'text') a = `“${level >= 2 ? cut(a, 80) : a}”`;
     return `- ${pair(oneLine(s.say(x.field.label)), a)}`;
   });
-  const tail = [];
+  const tail = result.code && result.code.state === 'used' ? [`- ${pair(s.t('code'), result.code.text)}`] : [];
   if (level < 1 && result.lines.length) {
     tail.push('', bold(s.t('messagePrice')));
     for (const l of result.lines) {

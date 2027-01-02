@@ -302,3 +302,108 @@ test('no form ever shows a stray "false", "undefined", "null" or "NaN"', () => {
     }
   }
 });
+
+test('the receipt: the shop name on top, only changed lines print again, and the lamp shows when it can be sent', () => {
+  const f = mount(config([choice('a', [opt('x', 100), opt('y', 200)], { default: 'x' }), qty('n', { price: 5 }), { id: 't', type: 'text', label: 't', required: true }]));
+  const fresh = () => f.$$('.sum li.new').map((l) => l.textContent);
+  assert.equal(f.$('.paper .shop').textContent, 'Test Shop');
+  assert.equal(fresh().length, 1, 'the first print');
+  type(f.$('input[inputmode]'), '2');
+  assert.equal(f.$$('.sum li').length, 2);
+  assert.equal(fresh().length, 1, 'only the new line');
+  assert.match(fresh()[0], /^n/);
+  assert.equal(f.$('.lamp').classList.contains('on'), false);
+  type(f.$('input[maxlength="300"]'), 'hello');
+  assert.equal(fresh().length, 0, 'text has no price, so nothing prints');
+  assert.equal(f.$('.lamp').classList.contains('on'), true);
+  assert.equal(f.$('.lamp').getAttribute('aria-hidden'), 'true', 'the missing answers are also told in words');
+});
+
+test('a sold-out option is shown but cannot be picked, in every kind of list', () => {
+  const sold = { soldOut: true };
+  const f = mount(config([choice('a', [opt('x', 100), opt('y', 200, sold)], { required: true, default: 'x' }), { id: 'b', type: 'box', label: 'b', items: [opt('r', 5), opt('s', 7, sold)] }]));
+  const out = f.$$('.out');
+  assert.equal(out.length, 2);
+  for (const row of out) assert.match(row.textContent, /Sold out/);
+  assert.doesNotMatch(out[0].textContent, /200/);
+  assert.equal(out[0].querySelector('input').disabled, true);
+  assert.equal(out[1].querySelectorAll('button,input').length, 0);
+  f.update(config([choice('a', [opt('x', 100, sold), opt('y', 200)], { required: true })]));
+  assert.equal(f.$$('input').some((i) => i.checked), false, 'a choice that sells out is let go');
+  assert.equal(totalOf(f), '₹0');
+});
+
+test('a discount code: typed, explained, and sent', () => {
+  const c = config([choice('a', [opt('x', 100)], { default: 'x' })], { discounts: [{ percent: 10, code: 'SAVE10' }] });
+  const f = mount(c);
+  const box = f.$('.code input');
+  const says = () => f.$('.code .msg').textContent;
+  type(box, 'sav');
+  assert.equal(says(), '', 'no complaint while the customer is still typing');
+  box.dispatchEvent(new win.Event('change'));
+  assert.equal(says(), 'This code is not valid.');
+  type(box, 'save10');
+  assert.deepEqual([says(), totalOf(f)], ['Code added.', '₹90']);
+  assert.match(decodeURIComponent(f.$('a.go').href), /SAVE10/);
+  assert.equal(f.root.querySelector('.code label').htmlFor, box.id);
+  f.update(config([choice('a', [opt('x', 100)], { default: 'x' })]));
+  assert.equal(f.$('.code'), null, 'a shop without codes shows no box');
+});
+
+test('start again needs two taps and clears everything', () => {
+  const f = mount(config([choice('a', [opt('x', 100), opt('y', 200)], { default: 'x' }), { id: 't', type: 'text', label: 't' }]));
+  const b = () => f.$('.again');
+  assert.equal(b().hidden, true, 'nothing to clear yet');
+  f.$$('input[type=radio]').at(-1).click();
+  type(f.$('input[maxlength="300"]'), 'hello');
+  assert.equal(b().hidden, false);
+  b().click();
+  assert.deepEqual([b().textContent, totalOf(f)], ['Tap again to clear your answers', '₹200']);
+  b().dispatchEvent(new win.Event('blur'));
+  assert.equal(b().textContent, 'Start again', 'moving away takes the question back');
+  b().click();
+  b().click();
+  assert.deepEqual([totalOf(f), f.$('input[maxlength="300"]').value, f.$('.sum > .msg').textContent, b().hidden], ['₹100', '', 'Your answers are cleared.', true]);
+});
+
+test('answers are kept in the tab only if the shop asks, and nothing odd gets in', () => {
+  const fields = [choice('a', [opt('x', 100), opt('y', 200)], { default: 'x' }), { id: 't', type: 'text', label: 't' }, { id: 'm', type: 'multi', label: 'm', options: [opt('p', 1)] }];
+  const on = config(fields, { remember: true, discounts: [{ percent: 10, code: 'SAVE10' }] });
+  const fillIn = (f) => { type(f.$('input[maxlength="300"]'), 'hello'); };
+  const text = (f) => f.$('input[maxlength="300"]').value;
+  let f = mount(config(fields));
+  fillIn(f);
+  assert.equal(win.sessionStorage.length, 0, 'off unless asked for');
+  f.destroy();
+  f = mount(on);
+  fillIn(f);
+  type(f.$('.code input'), 'SAVE10');
+  f.destroy();
+  f = mount(on);
+  assert.deepEqual([text(f), totalOf(f), f.$('.code .msg').textContent], ['hello', '₹90', 'Code added.']);
+  f.update(on, { reset: true });
+  assert.deepEqual([text(f), totalOf(f)], ['', '₹100'], 'clearing the form does not bring them back');
+  fillIn(f);
+  f.$('.again').click();
+  f.$('.again').click();
+  assert.equal(win.sessionStorage.length, 0);
+  f.destroy();
+  const [key] = (() => { const g = mount(on); fillIn(g); const k = Object.keys(win.sessionStorage); g.destroy(); return k; })();
+  for (const bad of ['{', '5', 'null', '{"answers":5}', '{"answers":{"a":["y"],"t":{"x":1},"m":"p","zzz":1,"__proto__":{"q":1}},"code":{}}']) {
+    win.sessionStorage.setItem(key, bad);
+    const g = mount(on);
+    assert.deepEqual([text(g), totalOf(g)], ['', '₹100'], bad);
+    g.destroy();
+  }
+  assert.deepEqual(logs, []);
+});
+
+test('a page can start the form from answers it already knows, and read them back', () => {
+  const c = config([choice('a', [opt('x', 100), opt('y', 200)], { default: 'x' }), qty('n', { price: 5 })]);
+  const f = mount(c, { answers: { a: 'y', n: 3, nope: 'z' } });
+  assert.equal(totalOf(f), '₹215');
+  assert.deepEqual(JSON.parse(JSON.stringify(f.answers())), { a: 'y', n: '3' });
+  f.answers().a = 'x';
+  assert.equal(totalOf(f), '₹215', 'the copy is only a copy');
+  assert.equal(totalOf(mount(c, { answers: { a: 'gone' } })), '₹0');
+});

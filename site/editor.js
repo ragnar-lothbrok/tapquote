@@ -4,6 +4,15 @@ const $ = (id) => document.getElementById(id);
 const CDN = `https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v${TapQuote.version}/dist/tapquote.min.js`;
 const KEY = 'tapquote-editor';
 const TEMPLATES = { cake: 'Cake', hamper: 'Gift hamper', painting: 'Home painting', event: 'Event package', website: 'Website project' };
+// Settings that the published script does not know yet. Code that loads it must not use them.
+// Empty this list when a new version is tagged.
+const UNRELEASED = {
+  'sold-out options': (c) => c.fields.some((f) => [...(f.options || []), ...(f.items || [])].some((o) => 'soldOut' in o)),
+  'discount codes': (c) => (c.discounts || []).some((d) => 'code' in d),
+  'keeping answers after a reload': (c) => 'remember' in c,
+  'the shop\'s time zone': (c) => 'timeZone' in c.shop,
+};
+const ZONES = ['Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Dhaka', 'Asia/Colombo', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Australia/Sydney'];
 const TYPES = {
   choice: 'Pick one', multi: 'Pick any number', quantity: 'Quantity', size: 'Size or area', box: 'Fill a box', text: 'Text', date: 'Date',
 };
@@ -84,6 +93,7 @@ function problemName(path) {
   if (d) return `Discount ${Number(d[1]) + 1}`;
   return { 'shop.whatsapp': 'WhatsApp number', 'shop.name': 'Shop name', title: 'Form title', fields: 'Questions', minimumCharge: 'Minimum charge', currency: 'Currency' }[path] || path || 'Form';
 }
+const unreleased = () => Object.keys(UNRELEASED).filter((k) => UNRELEASED[k](cfg));
 function check() {
   clearTimeout(timer);
   const { errors, warnings } = TapQuote.validate(cfg);
@@ -93,6 +103,12 @@ function check() {
   const key = JSON.stringify([errors, warnings]);
   // Only touch the list when it changes, so screen readers do not repeat it.
   if ($('problems').dataset.key !== key) { $('problems').dataset.key = key; $('problems').replaceChildren(...all); }
+  const ahead = errors.length ? [] : unreleased();
+  const wait = $('wait');
+  if (wait) {
+    wait.hidden = !ahead.length;
+    wait.textContent = ahead.length ? `Your form uses ${ahead.join(' and ')}. The published script does not have that yet, so the code to copy is not ready for this form. Download a ready page works now, because it carries its own script.` : '';
+  }
   $('stale').hidden = errors.length === 0;
   $('stale').textContent = form ? 'Showing the last version that worked. Fix the problems in the list to update it.' : 'The preview appears once the problems in the list are fixed.';
   if (!errors.length) {
@@ -293,7 +309,12 @@ const WEEK = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu
 function dateEditor(f) {
   const days = f.closedDays || [];
   const dates = f.closedDates || [];
-  const pick = h('input', { type: 'date', 'aria-label': 'A date you are closed' });
+  const pick = h('input', { type: 'date' });
+  const until = h('input', { type: 'date' });
+  const nextDay = (iso, n = 1) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  // Days in a row are listed as one holiday.
+  const runs = [];
+  for (const d of dates.filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice().sort()) { const r = runs.at(-1); if (r && nextDay(r[1]) === d) r[1] = d; else runs.push([d, d]); }
   const longDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return [
     h('div', { class: 'two' }, number('Days of notice you need', f, 'minDays', { step: 1, help: 'Empty or 0 lets customers pick today.' }),
@@ -302,14 +323,19 @@ function dateEditor(f) {
       const next = WEEK.map(([d]) => d).filter((d) => (d === k ? on : days.includes(d)));
       change(() => { if (next.length) f.closedDays = next; else delete f.closedDays; });
     }))),
-    h('div', null, h('div', { class: 'two' }, field('Other dates you are closed', pick), button('Add this date', () => {
-      if (!pick.value || dates.includes(pick.value)) return;
-      change(() => { f.closedDates = [...dates, pick.value].sort(); });
-    })),
-    dates.length > 0 && h('ul', { class: 'chips' }, dates.map((d) => h('li', null, longDate(d), button('Remove', () => change(() => {
-      f.closedDates = dates.filter((x) => x !== d);
+    h('div', null, h('div', { class: 'two' }, field('Closed on', pick), field('Until, for a longer holiday', until)), button('Add these dates', () => {
+      if (!pick.value) { toast('Choose the first day you are closed.'); return; }
+      const end = until.value || pick.value;
+      if (end < pick.value) { toast('The last day is before the first day.'); return; }
+      const next = new Set(dates);
+      for (let d = pick.value; d <= end && next.size <= 366; d = nextDay(d)) next.add(d);
+      if (next.size > 366) { toast('That is too many closed dates. The most is 366.'); return; }
+      change(() => { f.closedDates = [...next].sort(); });
+    }, { style: 'margin-top:10px' }),
+    dates.length > 0 && h('ul', { class: 'chips' }, runs.map(([a, b]) => [a, b, a === b ? longDate(a) : `${longDate(a)} to ${longDate(b)}`]).map(([a, b, name]) => h('li', null, name, button('Remove', () => change(() => {
+      f.closedDates = dates.filter((x) => x < a || x > b);
       if (!f.closedDates.length) delete f.closedDates;
-    }), { 'aria-label': `Remove ${longDate(d)}` }))))),
+    }), { 'aria-label': `Remove ${name}` }))))),
   ];
 }
 
@@ -322,8 +348,14 @@ function optionEditor(f, index, list, i) {
     text(`Name of ${word} ${i + 1}`, o, 'label'),
     priceEditor(o, f, item ? 'item' : 'option'),
     pictureEditor(o, `${word} ${i + 1}`),
+    tick('Sold out for now', !!o.soldOut, (on) => change(() => {
+      if (!on) { delete o.soldOut; return; }
+      o.soldOut = true;
+      if (f.default === o.id) delete f.default;
+      if (Array.isArray(f.default)) { f.default = f.default.filter((x) => x !== o.id); if (!f.default.length) delete f.default; }
+    })),
     item && number('Most of this item in one box', o, 'max', { step: 1, min: 1, help: 'Leave empty for no limit' }),
-    !item && tick('Chosen at the start', dflt.includes(o.id), (on) => change(() => {
+    !item && !o.soldOut && tick('Chosen at the start', dflt.includes(o.id), (on) => change(() => {
       if (f.type === 'choice') { if (on) f.default = o.id; else delete f.default; } else {
         f.default = on ? [...dflt, o.id] : dflt.filter((x) => x !== o.id);
         if (!f.default.length) delete f.default;
@@ -348,7 +380,7 @@ function fieldEditor(f, i) {
   const name = text('Question', f, 'label');
   name.querySelector('input').addEventListener('input', () => { title.textContent = `${i + 1}. ${nameOf(f)}`; });
   const box = h('details', { class: 'q', open: openId === f.id, id: `q-${f.id}`, ontoggle: () => { if (box.open) openId = f.id; else if (openId === f.id) openId = null; } },
-    h('summary', null, title, h('small', null, TYPES[f.type] + (f.showIf ? ', shown only sometimes' : ''))),
+    h('summary', null, title, h('small', null, TYPES[f.type] + (list ? `, ${list.length} ${f.type === 'box' ? 'items' : 'options'}` : '') + (f.showIf ? ', shown only sometimes' : ''))),
     h('div', { class: 'in' }, name, text('Help text', f, 'help', { max: 500 }),
       flag('The customer must answer this', f, 'required'),
       sized && h('div', { class: 'two' }, number('Smallest', f, 'min'), number('Largest', f, 'max'), number('In steps of', f, 'step'), !f.dimensions && number('Starts at', f, 'default')),
@@ -374,6 +406,11 @@ function fieldEditor(f, i) {
 }
 
 // ---- Discounts ----
+const freshCode = () => { const used = cfg.discounts.map((d) => String(d.code).toUpperCase()); let n = 10; while (used.includes(`OFFER${n}`)) n++; return `OFFER${n}`; };
+function codeBox(d) {
+  const i = h('input', { value: d.code, maxlength: 20, autocomplete: 'off', spellcheck: 'false', oninput: () => { d.code = i.value.toUpperCase(); typed(); } });
+  return field('Code', i, 'For example DIWALI10. A code is not a secret: someone who knows how can read it in your page.');
+}
 function discountEditor(d, i) {
   const w = d.when;
   const sources = cfg.fields.filter((x) => NUMERIC.includes(x.type));
@@ -385,6 +422,8 @@ function discountEditor(d, i) {
       if (!v) delete d.when; else d.when = v === '$' ? { subtotalAtLeast: 1000 } : { field: v, atLeast: 10 };
     })), w && (w.field ? number('Number', w, 'atLeast') : number(`Price (${cfg.currency})`, w, 'subtotalAtLeast'))),
     text('Name, if it has one', d, 'label'),
+    tick('Customers must type a code', d.code !== undefined, (on) => change(() => { if (on) d.code = freshCode(); else delete d.code; })),
+    d.code !== undefined && codeBox(d),
     h('div', { class: 'tools' }, button('Delete', () => change(() => { cfg.discounts.splice(i, 1); }), { class: 'small del', 'aria-label': `Delete discount ${i + 1}` })));
 }
 
@@ -423,6 +462,7 @@ const guarded = (fn) => async () => {
   try { await fn(); } catch { toast('That did not work. Please try again.'); }
 };
 async function copyEmbed() {
+  if (unreleased().length) { $('code').hidden = true; $('wait').scrollIntoView({ block: 'center' }); toast('This form needs a newer script. Download a ready page instead.'); return; }
   const code = embed();
   $('code').value = code;
   $('code').hidden = false;
@@ -463,6 +503,10 @@ function draw() {
       select('Currency', cfg.currency, [...new Set([cfg.currency, ...CURRENCIES])].map((c) => [c, c]), (v) => change(() => { cfg.currency = v; })),
       select('Main language', main(), known, (v) => change(() => { cfg.language = v; if (cfg.languages) cfg.languages = [v, ...cfg.languages.filter((l) => l !== v)]; editLang = v; })),
       field('Colour', h('input', { type: 'color', value: (cfg.theme && cfg.theme.color) || '#0b6e4f', oninput: (e) => { cfg.theme = { color: e.target.value }; typed(); } }))),
+    h('details', { class: 'more', open: !!(cfg.remember || cfg.shop.timeZone) }, h('summary', null, 'More settings'), h('div', { class: 'g' },
+      select('Your time zone', cfg.shop.timeZone || '', [['', 'Use the customer\'s own clock'], ...[...new Set([cfg.shop.timeZone, ...ZONES])].filter(Boolean).map((z) => [z, z.replace(/_/g, ' ')])], (v) => change(() => { if (v) cfg.shop.timeZone = v; else delete cfg.shop.timeZone; }), 'Decides which day is today for date questions. Useful if customers order from other countries.'),
+      h('div', null, tick('Keep answers if the page is reloaded', !!cfg.remember, (on) => change(() => { if (on) cfg.remember = true; else delete cfg.remember; })),
+        h('small', { class: 'tip' }, 'They stay in the customer\'s own browser tab and go when the tab is closed.')))),
     known.filter(([k]) => k !== main()).map(([k, n]) => tick(`Let customers switch to ${n}`, others.includes(k), (on) => change(() => {
       const next = on ? [main(), ...others, k] : [main(), ...others.filter((l) => l !== k)];
       if (next.length > 1) cfg.languages = next; else delete cfg.languages;
@@ -482,6 +526,7 @@ function draw() {
       h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn main', onclick: guarded(copyEmbed) }, 'Copy code for my website'),
         h('button', { type: 'button', class: 'btn', onclick: guarded(async () => download('price-form.html', 'text/html', await wholePage())) }, 'Download a ready page'),
         h('button', { type: 'button', class: 'btn', onclick: guarded(() => download('tapquote.json', 'application/json', `${JSON.stringify(cfg, null, 2)}\n`)) }, 'Save a copy of my form')),
+      h('p', { id: 'wait', class: 'warn', role: 'status', hidden: true, style: 'margin-top:12px' }),
       h('textarea', { id: 'code', class: 'code', rows: 8, readonly: true, hidden: true, 'aria-label': 'Code for your website', style: 'margin-top:12px' }),
       h('details', { class: 'more' }, h('summary', null, 'Edit the JSON yourself'), json, h('p', { class: 'tools' }, button('Use this JSON', () => useJson(json.value, 'JSON applied.'))))),
   );

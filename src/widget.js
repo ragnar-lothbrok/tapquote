@@ -5,7 +5,7 @@ import { validate, isObj } from './validate.js';
 import { price, defaults } from './price.js';
 import { speaker, languages } from './words.js';
 import { message, summary } from './message.js';
-import { localToday, dateLimits, isRealDate } from './dates.js';
+import { todayIn, dateLimits, isRealDate } from './dates.js';
 import { readNumber, dec, add, sub, toText, cmp } from './money.js';
 
 let serial = 0;
@@ -54,7 +54,7 @@ export function mount(target, config, options = {}) {
 
   const uid = `tq${++serial}`;
   // The date that date questions count from. Shops leave this out; tests set it.
-  const today = isRealDate(options.today) ? options.today : localToday();
+  let today;
   const picture = (o) => o.image && h('img', { class: 'ph', src: o.image, alt: '', loading: 'lazy', decoding: 'async', width: 56, height: 56, onerror: (e) => e.target.remove() });
   let cfg;
   let lang;
@@ -66,8 +66,32 @@ export function mount(target, config, options = {}) {
   let nodes;
   let watcher;
   let timer;
+  let code = '';
+  let asked = false; // "Start again" was tapped once
+  let printed = new Set(); // the receipt lines already on paper
 
   const set = (id, value) => { answers[id] = value; touched.add(id); update(); };
+
+  // Only if the shop asks for it: answers stay in this browser tab, so that a reload does not lose them.
+  const KEY = () => `tapquote:${cfg.shop.whatsapp}:${cfg.fields.map((f) => f.id)}`;
+  const keep = () => {
+    if (!cfg.remember) return;
+    try { sessionStorage.setItem(KEY(), JSON.stringify({ answers, code })); } catch { /* storage is blocked or full: the form still works */ }
+  };
+  const kept = () => {
+    if (!cfg.remember) return {};
+    try { const k = JSON.parse(sessionStorage.getItem(KEY())); return isObj(k) ? k : {}; } catch { return {}; }
+  };
+  /** Takes only answers that fit their question. Anything else is ignored. */
+  function fill(from) {
+    if (!isObj(from)) return;
+    for (const f of cfg.fields) {
+      if (!Object.prototype.hasOwnProperty.call(from, f.id)) continue;
+      let v = from[f.id];
+      if (typeof v === 'number') v = String(v);
+      if (f.type === 'multi' ? Array.isArray(v) : f.type === 'box' || f.dimensions ? isObj(v) : typeof v === 'string') answers[f.id] = v;
+    }
+  }
 
   function stepper({ id, label, item, get, put, min, max, step, onblur, describedby }) {
     const input = h('input', { class: 'in', type: 'text', inputmode: Number.isInteger(step) ? 'numeric' : 'decimal', id, value: get(), autocomplete: 'off', 'aria-label': label, 'aria-describedby': describedby, maxlength: 16 });
@@ -116,11 +140,11 @@ export function mount(target, config, options = {}) {
         const now = answers[f.id];
         const input = h('input', {
           type: radio ? 'radio' : 'checkbox', name: id, value: o.id,
-          checked: radio ? (now || '') === o.id : Array.isArray(now) && now.includes(o.id),
+          checked: !o.soldOut && (radio ? (now || '') === o.id : Array.isArray(now) && now.includes(o.id)), disabled: o.soldOut,
           onchange: () => set(f.id, radio ? o.id : [...parts.options.values()].map((x) => x.input).filter((x) => x.checked).map((x) => x.value)),
         });
-        const row = h('label', { class: 'o' }, input, picture(o),
-          h('span', { class: 'n' }, s.say(o.label), o.help && h('small', null, s.say(o.help))), tag(o.price));
+        const row = h('label', { class: o.soldOut ? 'o out' : 'o' }, input, picture(o),
+          h('span', { class: 'n' }, s.say(o.label), o.help && h('small', null, s.say(o.help))), o.soldOut ? h('span', { class: 'p' }, s.t('soldOut')) : tag(o.price));
         if (o.id) parts.options.set(o.id, { row, input });
         parts.controls.push(input);
         return row;
@@ -129,6 +153,11 @@ export function mount(target, config, options = {}) {
       const progress = h('p', { class: 'prog' });
       body.push(h('div', { class: 'opts box' }, f.items.map((o) => {
         const name = s.say(o.label);
+        if (o.soldOut) {
+          const row = h('div', { class: 'o out' }, picture(o), h('span', { class: 'n' }, name, o.help && h('small', null, s.say(o.help))), h('span', { class: 'p' }, s.t('soldOut')));
+          parts.options.set(o.id, { row });
+          return row;
+        }
         const get = () => (answers[f.id] && answers[f.id][o.id]) || '0';
         const st = stepper({
           label: name, item: name, get, step: 1, min: 0,
@@ -213,6 +242,7 @@ export function mount(target, config, options = {}) {
     })) : null;
 
     nodes = { fields: cfg.fields.map(question) };
+    nodes.lamp = h('span', { class: 'lamp', 'aria-hidden': 'true' }); // filled and green once the order can be sent
     nodes.lines = h('ul');
     nodes.empty = h('p', { class: 'help' }, s.t('nothing'));
     nodes.totalLabel = h('span');
@@ -222,13 +252,19 @@ export function mount(target, config, options = {}) {
     nodes.send = h('a', { class: 'go', href: 'https://wa.me/', target: '_blank', rel: 'noopener noreferrer', onclick: send }, s.t('send'));
     nodes.long = h('p', { class: 'note', hidden: true }, s.t('tooLong'));
     nodes.msg = h('p', { class: 'msg', role: 'status' });
+    const codes = (cfg.discounts || []).some((d) => d.code !== undefined);
+    nodes.codeSays = h('p', { class: 'msg', id: `${uid}-code-s`, role: 'status' });
+    nodes.code = codes ? h('input', { class: 'in', id: `${uid}-code`, value: code, maxlength: 30, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-describedby': `${uid}-code-s`, oninput: (e) => { code = e.target.value; update(); }, onchange: () => sayCode(true) }) : null;
+    nodes.again = h('button', { type: 'button', class: 'again', hidden: true, onclick: again, onblur: () => calm() }, s.t('restart'));
     nodes.manual = h('textarea', { class: 'in', readonly: true, rows: 8, hidden: true, 'aria-label': s.t('breakdown') });
     nodes.sum = h('section', { class: 'sum', 'aria-labelledby': `${uid}-sum` },
-      h('h3', { id: `${uid}-sum`, tabindex: '-1' }, s.t('breakdown')), nodes.empty, nodes.lines,
-      h('div', { class: 'tot' }, nodes.totalLabel, nodes.total), nodes.hint, nodes.estimate,
+      h('h3', { id: `${uid}-sum`, tabindex: '-1' }, s.t('breakdown'), nodes.lamp), h('div', { class: 'slot' }),
+      h('div', { class: 'paper' }, h('p', { class: 'shop' }, s.say(cfg.shop.name)), nodes.empty, nodes.lines,
+        h('div', { class: 'tot' }, nodes.totalLabel, nodes.total), nodes.hint, nodes.estimate,
+        h('p', { class: 'note' }, s.t('confirmNote')), cfg.note && h('p', { class: 'note' }, s.say(cfg.note))),
+      codes && h('div', { class: 'code' }, h('label', { for: `${uid}-code` }, s.t('code')), nodes.code, nodes.codeSays),
       nodes.send, h('div', { class: 'two' }, h('button', { type: 'button', onclick: copy }, s.t('copy')), h('button', { type: 'button', onclick: print }, s.t('print'))),
-      nodes.msg, nodes.manual, nodes.long,
-      h('p', { class: 'note' }, s.t('confirmNote')), cfg.note && h('p', { class: 'note' }, s.say(cfg.note)));
+      nodes.msg, nodes.manual, nodes.long, nodes.again);
     nodes.barLabel = h('small');
     nodes.barTotal = h('b');
     nodes.bar = h('div', { class: 'bar' }, h('span', null, nodes.barLabel, nodes.barTotal),
@@ -245,17 +281,43 @@ export function mount(target, config, options = {}) {
       watcher.observe(nodes.sum);
     }
     update(true);
+    if (code) sayCode(true);
+  }
+
+  /** A wrong code is pointed out only once the customer has finished typing it. */
+  function sayCode(finished) {
+    if (!nodes.code) return;
+    const state = result && result.code && result.code.state;
+    const text = { used: 'codeUsed', beaten: 'codeBeaten', waiting: 'codeWaiting', unknown: finished ? 'codeUnknown' : '' }[state];
+    nodes.codeSays.textContent = text ? s.t(text) : '';
+    nodes.codeSays.className = state === 'unknown' ? 'msg e' : 'msg';
+  }
+
+  function calm() { asked = false; nodes.again.textContent = s.t('restart'); }
+  function again() {
+    if (!asked) { asked = true; nodes.again.textContent = s.t('restartSure'); return; }
+    asked = false;
+    code = '';
+    answers = defaults(cfg);
+    touched = new Set();
+    tried = false;
+    try { sessionStorage.removeItem(KEY()); } catch { /* nothing was kept */ }
+    render();
+    say('restarted');
+    const first = nodes.fields[0].controls.find((c) => c.checked) || nodes.fields[0].controls[0];
+    if (first) first.focus();
   }
 
   function update(first) {
     let tooLarge = false;
-    try { result = price(cfg, answers, { today }); } catch (e) {
+    try { result = price(cfg, answers, { today, code }); } catch (e) {
       if (!(e instanceof RangeError)) throw e;
       tooLarge = true;
     }
     if (tooLarge) {
       result = null;
       nodes.lines.replaceChildren();
+      nodes.lamp.classList.remove('on');
       nodes.total.textContent = nodes.barTotal.textContent = '';
       nodes.hint.hidden = true;
       nodes.msg.textContent = s.t('tooLarge');
@@ -287,13 +349,23 @@ export function mount(target, config, options = {}) {
       for (const r of x.refresh) r();
     }
 
+    nodes.lamp.classList.toggle('on', result.complete);
+    // Only lines that are new or changed are printed again.
+    const before = printed;
+    printed = new Set();
     nodes.lines.replaceChildren(...result.lines.map((l) => {
       const { label, detail } = s.line(l);
-      return h('li', null, h('span', null, label, detail && h('small', null, detail)), h('span', null, s.money(l.amount).replace(/^-/, '−')));
+      const key = `${label}|${detail}|${l.amount}`;
+      printed.add(key);
+      return h('li', { class: before.has(key) ? undefined : 'new' }, h('span', null, label, detail && h('small', null, detail)), h('span', null, s.money(l.amount).replace(/^-/, '−')));
     }));
+    sayCode(false);
+    if (!first) keep();
+    nodes.again.hidden = !touched.size && !code;
     nodes.empty.hidden = result.lines.length > 0;
     nodes.totalLabel.textContent = nodes.barLabel.textContent = s.totalLabel(result);
     nodes.total.textContent = nodes.barTotal.textContent = s.total(result);
+    nodes.total.className = nodes.total.textContent.length > 10 ? 'long' : ''; // a range or a very large amount
     nodes.hint.textContent = s.hint(result.next);
     nodes.hint.hidden = !result.next;
     nodes.estimate.hidden = !result.estimate;
@@ -374,11 +446,23 @@ export function mount(target, config, options = {}) {
     if (!options.quiet) console.error('tapquote: the config has problems.\n' + errors.map((e) => `- ${e.path || 'file'}: ${e.message}`).join('\n'));
   }
 
-  function load(next, keep) {
+  function load(next, hold) {
     cfg = next;
     const { errors } = validate(cfg);
     if (errors.length) { broken(errors); return; }
-    if (!keep) { answers = defaults(cfg); touched = new Set(); tried = false; lang = options.language; }
+    today = isRealDate(options.today) ? options.today : todayIn(cfg.shop.timeZone);
+    if (!hold) {
+      const first = !answers;
+      answers = defaults(cfg);
+      code = '';
+      fill(options.answers);
+      const k = first ? kept() : {}; // clearing the form must not bring old answers back
+      fill(k.answers);
+      touched = new Set(Object.keys(isObj(k.answers) ? k.answers : {}));
+      if (typeof k.code === 'string') code = k.code;
+      tried = false;
+      lang = options.language;
+    }
     render();
   }
   load(config, false);
@@ -389,6 +473,8 @@ export function mount(target, config, options = {}) {
     update: (next, { reset = false } = {}) => load(next, !reset && !!answers),
     showError: (text) => broken([{ path: '', message: text }]),
     result: () => result,
+    /** What the customer has filled in so far, as plain data. Pass it to mount() as options.answers to start from it. */
+    answers: () => JSON.parse(JSON.stringify(answers || {})),
     destroy: () => { clearTimeout(timer); if (watcher) watcher.disconnect(); host.remove(); },
   };
 }

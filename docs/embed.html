@@ -3,10 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tapquote docs: embedding and API</title>
-<meta name="description" content="How to put a tapquote form on a page, and the JavaScript functions, result and event it offers.">
+<title>Embed a WhatsApp order form: script and API | tapquote</title>
+<meta name="description" content="Add a WhatsApp order form to any website with one script tag. Covers the JavaScript functions, the price result, the send event and dark colours.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/tapquote/docs/embed.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tapquote">
+<meta property="og:title" content="Embed a WhatsApp order form: script and API | tapquote">
+<meta property="og:description" content="Add a WhatsApp order form to any website with one script tag. Covers the JavaScript functions, the price result, the send event and dark colours.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/tapquote/docs/embed.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cake order form beside a receipt printer that shows each choice, its price and the total">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Embed a WhatsApp order form: script and API | tapquote">
+<meta name="twitter:description" content="Add a WhatsApp order form to any website with one script tag. Covers the JavaScript functions, the price result, the send event and dark colours.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta name="theme-color" content="#2a312f">
 <link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site/theme.css">
 <link rel="stylesheet" href="docs.css">
+<script src="../site/theme.js"></script>
 </head>
 <body>
 <div class="page">
@@ -16,7 +33,7 @@
 <a href="embed.html" aria-current="page">Embedding and API</a>
 <a href="./#local">Run it locally</a>
 <a href="../editor.html">Editor</a>
-<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
+<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a><button type="button" class="switch" hidden>Dark</button></header>
 <main>
 <h1>Embedding and API</h1>
 <p class="lead">tapquote has no server and no HTTP API. What it offers is a script tag, a few JavaScript functions and one event.</p>
@@ -32,7 +49,14 @@
 <pre><code>&lt;script src="tapquote.min.js"&gt;
 { "tapquote": 1, "title": "Order a cake", ... }
 &lt;/script&gt;</code></pre>
-<p>To host the script yourself, copy <code>dist/tapquote.min.js</code> to your site. It is 54 KB, or 21 KB with gzip, and has no dependencies.</p>
+<p>To host the script yourself, copy <code>dist/tapquote.min.js</code> to your site. It is 63 KB, or 24 KB with gzip, and has no dependencies.</p>
+
+<h2 id="colours">Colours, light and dark</h2>
+<p>The shop's own colour comes from <code>theme.color</code> in the <a href="config.html">config file</a>. It is used for the send button and for the choices a customer has made.</p>
+<p>The form is light unless your page says otherwise, so it never turns dark on a light website. If your site has dark pages, set <code>--tapquote-scheme</code> in your own styles:</p>
+<pre><code>:root { --tapquote-scheme: light dark; }  /* follow the visitor's device */
+.night { --tapquote-scheme: dark; }       /* always dark inside this part of the page */</code></pre>
+<p>It takes effect at once, without reloading. Older browsers that cannot switch colours this way show the light form.</p>
 
 <h2 id="attributes">Attributes</h2>
 <div class="tw"><table>
@@ -53,9 +77,11 @@ form.destroy();</code></pre>
 <tr><td><code>element</code></td><td>Where the form goes. It is added inside, in its own shadow root.</td></tr>
 <tr><td><code>config</code></td><td>The config as an object, not as text.</td></tr>
 <tr><td><code>options.language</code></td><td>Language to start in. Without it, the config's <code>language</code>.</td></tr>
-<tr><td><code>options.today</code></td><td>The date that date questions count from, as <code>"2027-01-15"</code>. Leave it out to use the date on the customer's device. Useful in tests.</td></tr>
+<tr><td><code>options.today</code></td><td>The date that date questions count from, as <code>"2027-01-15"</code>. Leave it out to use today in the shop's <code>timeZone</code>, or on the customer's device if there is none. Useful in tests.</td></tr>
+<tr><td><code>options.answers</code></td><td>Answers to start from, such as <code>{ size: "one" }</code>. The shapes are in the table below. Anything that does not fit its question is ignored. Newer than the published 0.2.0 script.</td></tr>
 <tr><td><code>options.onchange</code></td><td>A function called with the result each time an answer changes.</td></tr>
 <tr><td><code>form.result()</code></td><td>The result for what is filled in so far, or <code>null</code> if the config is wrong or the order is too large to price.</td></tr>
+<tr><td><code>form.answers()</code></td><td>A copy of what the customer has filled in so far, in the same shapes. Newer than the published 0.2.0 script.</td></tr>
 <tr><td><code>form.update()</code></td><td>Shows a new config.</td></tr>
 <tr><td><code>form.destroy()</code></td><td>Removes the form.</td></tr>
 <tr><td><code>form.host</code></td><td>The element that holds the shadow root.</td></tr>
@@ -65,7 +91,7 @@ form.destroy();</code></pre>
 <p>Returns <code>{ errors, warnings }</code>. Each entry is <code>{ path, message }</code>, such as <code>{ path: "shop.whatsapp", message: "Enter the number with its country code…" }</code>. A config with no errors is safe to show. Warnings are things to fix before publishing, such as the sample phone number.</p>
 
 <h2 id="price">TapQuote.price(config, answers)</h2>
-<p>Works out a price without showing anything. Validate the config first, because <code>price</code> expects a correct one. A third argument, <code>{ today: "2027-01-15" }</code>, sets the date that date questions count from; without it, the date on this device is used. <code>TapQuote.defaults(config)</code> gives the answers a form starts with.</p>
+<p>Works out a price without showing anything. Validate the config first, because <code>price</code> expects a correct one. A third argument, <code>{ today: "2027-01-15" }</code>, sets the date that date questions count from; without it, today is used. Add <code>code: "DIWALI10"</code> there to price with a discount code. <code>TapQuote.defaults(config)</code> gives the answers a form starts with.</p>
 <pre><code>// Using the example from the config page
 const r = TapQuote.price(config, { size: 'one' });
 r.total;        // 85000, which is ₹850
@@ -93,6 +119,7 @@ r.total / 100;  // 850</code></pre>
 <tr><td><code>problems</code></td><td>What is missing or wrong. Each has the question's id as <code>field</code>, and a <code>code</code>: <code>required</code>, <code>number</code>, <code>whole</code>, <code>min</code>, <code>max</code>, <code>step</code>, <code>pickMin</code>, <code>pickMax</code>, <code>dateMin</code>, <code>dateMax</code> or <code>dateClosed</code>.</td></tr>
 <tr><td><code>lines</code></td><td>The breakdown. Each has an <code>amount</code> and a <code>kind</code>: <code>base</code>, <code>item</code>, <code>multiplier</code>, <code>discount</code>, <code>minimum</code> or <code>extra</code>. The amounts add up to <code>total</code>.</td></tr>
 <tr><td><code>next</code></td><td>The nearest discount not yet earned, with the <code>amount</code> or <code>units</code> still needed, or <code>null</code>.</td></tr>
+<tr><td><code>code</code></td><td><code>null</code>, or the typed discount code as <code>text</code> and its <code>state</code>: <code>used</code>, <code>unknown</code>, <code>waiting</code> if the order does not earn it yet, or <code>beaten</code> if another discount is better.</td></tr>
 <tr><td><code>fields</code></td><td>The questions now on screen, each with its visible options and the answer as read.</td></tr>
 </table></div>
 

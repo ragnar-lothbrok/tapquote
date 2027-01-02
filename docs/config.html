@@ -3,10 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tapquote docs: the config file</title>
-<meta name="description" content="Every setting in a tapquote config file: questions, prices, conditions, discounts and limits.">
+<title>Price form settings and price rules | tapquote docs</title>
+<meta name="description" content="Every setting in the tapquote JSON file: questions, options, bulk prices, discounts, minimum charge, estimates, dates, pictures, languages, limits.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/tapquote/docs/config.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tapquote">
+<meta property="og:title" content="Price form settings and price rules | tapquote docs">
+<meta property="og:description" content="Every setting in the tapquote JSON file: questions, options, bulk prices, discounts, minimum charge, estimates, dates, pictures, languages, limits.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/tapquote/docs/config.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cake order form beside a receipt printer that shows each choice, its price and the total">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Price form settings and price rules | tapquote docs">
+<meta name="twitter:description" content="Every setting in the tapquote JSON file: questions, options, bulk prices, discounts, minimum charge, estimates, dates, pictures, languages, limits.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta name="theme-color" content="#2a312f">
 <link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site/theme.css">
 <link rel="stylesheet" href="docs.css">
+<script src="../site/theme.js"></script>
 </head>
 <body>
 <div class="page">
@@ -16,7 +33,7 @@
 <a href="embed.html">Embedding and API</a>
 <a href="./#local">Run it locally</a>
 <a href="../editor.html">Editor</a>
-<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
+<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a><button type="button" class="switch" hidden>Dark</button></header>
 <main>
 <h1>The config file</h1>
 <p class="lead">One JSON file describes a form. The <a href="../editor.html">editor</a> writes it for you; this page is for writing or checking one by hand.</p>
@@ -50,7 +67,7 @@
 <tr><th>Setting</th><th>Needed</th><th>Meaning</th></tr>
 <tr><td><code>tapquote</code></td><td>yes</td><td>Format version. Always <code>1</code>.</td></tr>
 <tr><td><code>title</code></td><td>yes</td><td>Heading of the form.</td></tr>
-<tr><td><code>shop</code></td><td>yes</td><td><code>name</code>, and <code>whatsapp</code> with its country code. Spaces, <code>+</code> and <code>-</code> are allowed in the number.</td></tr>
+<tr><td><code>shop</code></td><td>yes</td><td><code>name</code>, and <code>whatsapp</code> with its country code. Spaces, <code>+</code> and <code>-</code> are allowed in the number. <code>timeZone</code>, such as <code>Asia/Kolkata</code>, decides what day it is today for date questions; without it, the customer's own clock does.</td></tr>
 <tr><td><code>currency</code></td><td>yes</td><td>Three letter code in capitals, such as <code>INR</code>, <code>USD</code> or <code>AED</code>.</td></tr>
 <tr><td><code>fields</code></td><td>yes</td><td>The questions, in order.</td></tr>
 <tr><td><code>intro</code>, <code>note</code></td><td></td><td>Text under the heading, and at the bottom of the price box.</td></tr>
@@ -62,8 +79,11 @@
 <tr><td><code>base</code></td><td></td><td><code>{ "label": "Visit charge", "amount": 300 }</code>, added to every order.</td></tr>
 <tr><td><code>discounts</code>, <code>discountMode</code></td><td></td><td>See <a href="#discounts">Discounts</a>.</td></tr>
 <tr><td><code>minimumCharge</code></td><td></td><td>Smaller orders are raised to this amount.</td></tr>
+<tr><td><code>remember</code></td><td></td><td><code>true</code> keeps a customer's answers in their own browser tab, so that a reload does not lose them. They go when the tab is closed or the customer taps “Start again”. Off unless you set it.</td></tr>
 <tr><td><code>estimate</code></td><td></td><td><code>true</code> to label the price as an estimate, or <code>{ "below": 5, "above": 15, "roundTo": 100 }</code> to show a range: 5% under to 15% over, rounded to the nearest 100.</td></tr>
 </table></div>
+
+<p class="note"><code>timeZone</code>, <code>remember</code>, <code>soldOut</code> and <code>code</code> are newer than the published 0.2.0 script. Until the next version is tagged, they work in a ready page from the editor, or with your own copy of the script. The 0.2.0 script would show an error.</p>
 
 <h2 id="questions">Questions</h2>
 <p>Every question has <code>id</code>, <code>type</code> and <code>label</code>. It can also have <code>help</code> (a line of small text), <code>required</code> and <code>showIf</code>. An <code>id</code> starts with a letter and has only letters, digits, <code>-</code> and <code>_</code>.</p>
@@ -103,6 +123,7 @@
 
 <h2 id="options">Options and items</h2>
 <p>Each entry in <code>options</code> or <code>items</code> has <code>id</code> and <code>label</code>. It can also have <code>price</code>, <code>showIf</code>, and <code>help</code>, a small note shown under its name. A box item can have <code>max</code>, the most of that item in one box.</p>
+<p>Add <code>"soldOut": true</code> to show a choice greyed out, with the words “Sold out”. Nobody can pick it, and it is never charged. It cannot also be the <code>default</code>. A required question must have at least one choice left.</p>
 
 <h3 id="pictures">Pictures</h3>
 <p>An option or a box item can have an <code>image</code>, shown as a small square beside its name.</p>
@@ -148,8 +169,10 @@
 
 <h2 id="discounts">Discounts</h2>
 <pre><code>{ "label": "Festival offer", "percent": 10, "maxAmount": 500, "when": { "subtotalAtLeast": 5000 } }
-{ "amount": 200, "when": { "field": "count", "atLeast": 25 } }</code></pre>
+{ "amount": 200, "when": { "field": "count", "atLeast": 25 } }
+{ "percent": 10, "code": "DIWALI10" }</code></pre>
 <ul>
+<li>With a <code>code</code> of 3 to 20 letters, digits or hyphens, the discount counts only after the customer types it. Capitals and spaces do not matter. The message to the shop names the code. A code is not a secret, because anyone can read it in the page's source, so check it when you confirm the order.</li>
 <li>Use <code>percent</code> or <code>amount</code>, not both. <code>maxAmount</code> caps a percentage. <code>label</code> is optional.</li>
 <li><code>when</code> is either <code>subtotalAtLeast</code>, or a <code>field</code> with <code>atLeast</code>. Leave <code>when</code> out for a discount that always applies.</li>
 <li>A threshold is included: ₹5,000 exactly gets the discount.</li>

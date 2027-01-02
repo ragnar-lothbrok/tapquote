@@ -115,3 +115,11 @@ test('one guest, two guests', () => {
   assert.match(message(c, run(c, { n: 2 }), s).text, /- n: 2 guests\n/);
   assert.equal(s.tag(f.price, f, c.fields), '₹5 per guest');
 });
+
+test('the message names a code that was used, and stays silent about one that was not', () => {
+  const c = config([choice('a', [opt('x', 100)], { default: 'x' })], { discounts: [{ percent: 10, code: 'SAVE10' }] });
+  const text = (code) => message(c, price(c, { a: 'x' }, { code }), speaker(c)).text;
+  assert.match(text('save10'), /\n- Discount code: SAVE10\n/);
+  assert.match(text('save10'), /₹90/);
+  assert.doesNotMatch(text('nope'), /code|nope/i);
+});

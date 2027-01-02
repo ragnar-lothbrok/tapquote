@@ -1,5 +1,5 @@
-// Calendar dates as text, such as "2027-01-15". No times and no time zones:
-// "today" is the date on the customer's own device.
+// Calendar dates as text, such as "2027-01-15". No times. "Today" is the date in the
+// shop's time zone if the shop set one, and otherwise the date on the customer's own device.
 
 export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -16,6 +16,17 @@ export function isRealDate(iso) {
 export function localToday() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The date now in a time zone such as "Asia/Kolkata", or on this device if none is given. */
+export function todayIn(zone, now = new Date()) {
+  if (!zone) return localToday();
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+export function isTimeZone(zone) {
+  if (typeof zone !== 'string' || !/^[A-Za-z][A-Za-z0-9_+\-/]{1,60}$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return true; } catch { return false; }
 }
 
 export const addDays = (iso, n) => new Date(utc(iso) + n * 86400000).toISOString().slice(0, 10);

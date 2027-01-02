@@ -64,7 +64,7 @@ test('docs pages load nothing from outside and every local link works', () => {
   assert.deepEqual(pages.sort(), ['config.html', 'embed.html', 'index.html']);
   for (const file of pages) {
     const doc = dom(file);
-    for (const e of doc.querySelectorAll('script[src],link[href],img[src],iframe[src],source[src]')) {
+    for (const e of doc.querySelectorAll('script[src],link[href]:not([rel=canonical]),img[src],iframe[src],source[src]')) {
       const url = e.getAttribute('src') || e.getAttribute('href');
       assert.doesNotMatch(url, /^(https?:)?\/\//, `${file} loads ${url}`);
       assert.ok(existsSync(join('docs', url)), `${file}: ${url} is missing`);

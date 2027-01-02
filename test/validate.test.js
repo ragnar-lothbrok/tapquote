@@ -173,3 +173,21 @@ test('pictures: a form cannot carry too many', () => {
 test('a question itself cannot have a picture', () => {
   expect(config([choice('a', [opt('x', 1)], { image: 'a.jpg' })]), 'fields[0].image', /not a setting here/);
 });
+
+test('sold out, codes, kept answers and the time zone are checked', () => {
+  const sold = (more, f = {}) => config([choice('a', [opt('x', 1, { soldOut: true }), opt('y', 2, more)], f)]);
+  assert.deepEqual(errs(sold()), []);
+  expect(sold({ soldOut: 'yes' }), 'fields[0].options[1].soldOut', /true or false/);
+  expect(sold({}, { default: 'x' }), 'fields[0].default', /sold out/);
+  expect(sold({ soldOut: true }, { required: true }), 'fields[0].options', /Everything here is sold out/);
+  assert.deepEqual(errs(sold({ soldOut: true })), [], 'fine when the question can be skipped');
+  expect(config([{ id: 'm', type: 'multi', label: 'm', min: 2, options: [opt('p', 1), opt('q', 1, { soldOut: true })] }]), 'fields[0].min', /only 1/);
+  const code = (...codes) => config(one, { discounts: codes.map((c) => ({ percent: 5, code: c })) });
+  assert.deepEqual(errs(code('DIWALI10', 'new-year')), []);
+  for (const bad of ['', 'ab', 'has/slash', 'x'.repeat(21), 12345, null]) expect(code(bad), 'discounts[0].code', /3 to 20/);
+  expect(code('SAVE5', 'save5'), 'discounts[1].code', /used twice/);
+  expect(config(one, { remember: 'yes' }), 'remember', /true or false/);
+  const zone = (timeZone) => config(one, { shop: { name: 'S', whatsapp: '910000000000', timeZone } });
+  assert.deepEqual(errs(zone('Asia/Kolkata')), []);
+  for (const bad of ['India', '', 5, null, 'Asia/Nowhere', '+05:30']) expect(zone(bad), 'shop.timeZone', /Asia\/Kolkata/);
+});

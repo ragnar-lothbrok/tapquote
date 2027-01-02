@@ -197,7 +197,7 @@ test('editor: date rules', async () => {
   await e.type(e.control('Days of notice you need', box()), '3');
   e.tick('Sunday', box());
   e.tick('Monday', box());
-  for (const date of ['2027-03-04', '2027-01-26', '2027-01-26']) { box().querySelector('input[type=date]').value = date; await e.press('Add this date', box()); }
+  for (const date of ['2027-03-04', '2027-01-26', '2027-01-26']) { box().querySelector('input[type=date]').value = date; await e.press('Add these dates', box()); }
   assert.deepEqual([day().minDays, day().closedDays, day().closedDates], [3, ['mon', 'sun'], ['2027-01-26', '2027-03-04']]);
   assert.deepEqual(validate(e.cfg()).errors, []);
   e.tick('Sunday', box());
@@ -291,4 +291,46 @@ test('editor: a starting charge appears when typed and goes when emptied', async
   await e.type(e.control('Starting charge'), '250');
   assert.deepEqual(e.cfg().base, { label: 'Starting charge', amount: 250 });
   assert.deepEqual(validate(e.cfg()).errors, []);
+});
+
+test('editor: sold out, a discount code, the time zone and kept answers', async () => {
+  const e = await open();
+  const first = () => e.cfg().fields[0];
+  const ops = () => e.all('.op', e.q(first().id));
+  const start = first().options.findIndex((o) => o.id === first().default);
+  e.tick('Sold out for now', ops()[start]);
+  assert.equal(first().options[start].soldOut, true);
+  assert.equal(first().default, undefined, 'it can no longer be the one chosen at the start');
+  assert.deepEqual(validate(e.cfg()).errors, []);
+  e.tick('Customers must type a code', e.all('.op[aria-label="Discount 1"]')[0]);
+  assert.equal(e.cfg().discounts[0].code, 'OFFER10');
+  await e.type(e.control('Code'), 'diwali10');
+  assert.equal(e.cfg().discounts[0].code, 'DIWALI10');
+  e.pick(e.control('Your time zone'), 'Asia/Kolkata');
+  e.tick('Keep answers if the page is reloaded');
+  assert.deepEqual([e.cfg().shop.timeZone, e.cfg().remember], ['Asia/Kolkata', true]);
+  assert.deepEqual(validate(e.cfg()).errors, []);
+  e.tick('Sold out for now', ops()[start]);
+  e.tick('Customers must type a code', e.all('.op[aria-label="Discount 1"]')[0]);
+  e.pick(e.control('Your time zone'), '');
+  e.tick('Keep answers if the page is reloaded');
+  assert.doesNotMatch(JSON.stringify(e.cfg()), /soldOut|"code"|timeZone|remember/);
+});
+
+test('editor: a holiday of several days is added and removed in one step', async () => {
+  const e = await open();
+  const day = () => e.cfg().fields.find((f) => f.type === 'date');
+  const box = () => e.q(day().id);
+  const add = async (from, to) => { e.control('Closed on', box()).value = from; e.control('Until', box()).value = to; await e.press('Add these dates', box()); };
+  await add('2027-02-27', '2027-03-02');
+  assert.deepEqual(day().closedDates, ['2027-02-27', '2027-02-28', '2027-03-01', '2027-03-02']);
+  await add('2027-05-01', '2027-04-01');
+  assert.match(e.d.getElementById('toast').textContent, /before the first day/);
+  await add('', '2027-04-01');
+  await add('2027-01-01', '2032-01-01');
+  assert.match(e.d.getElementById('toast').textContent, /too many/);
+  assert.equal(day().closedDates.length, 4, 'nothing was added by the mistakes');
+  await add('2027-05-01', '');
+  await e.press('Remove 27 February 2027 to 2 March 2027', box());
+  assert.deepEqual(day().closedDates, ['2027-05-01']);
 });

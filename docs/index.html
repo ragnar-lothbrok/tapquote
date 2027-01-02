@@ -3,10 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tapquote docs: what it is and how it works</title>
-<meta name="description" content="What tapquote does, who it is for, and how its parts fit together.">
+<title>WhatsApp price calculator for shops: tapquote guide</title>
+<meta name="description" content="How tapquote works: questions, price rules, estimates, dates and pictures, how the parts fit together, and the steps to run it on your computer.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/tapquote/docs/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tapquote">
+<meta property="og:title" content="WhatsApp price calculator for shops: tapquote guide">
+<meta property="og:description" content="How tapquote works: questions, price rules, estimates, dates and pictures, how the parts fit together, and the steps to run it on your computer.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/tapquote/docs/">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cake order form beside a receipt printer that shows each choice, its price and the total">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="WhatsApp price calculator for shops: tapquote guide">
+<meta name="twitter:description" content="How tapquote works: questions, price rules, estimates, dates and pictures, how the parts fit together, and the steps to run it on your computer.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta name="theme-color" content="#2a312f">
 <link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site/theme.css">
 <link rel="stylesheet" href="docs.css">
+<script src="../site/theme.js"></script>
 </head>
 <body>
 <div class="page">
@@ -16,9 +33,9 @@
 <a href="embed.html">Embedding and API</a>
 <a href="#local">Run it locally</a>
 <a href="../editor.html">Editor</a>
-<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a></header>
+<a href="https://github.com/ragnar-lothbrok/tapquote">GitHub</a><button type="button" class="switch" hidden>Dark</button></header>
 <main>
-<h1>A price form that ends in a WhatsApp order</h1>
+<h1>A WhatsApp price calculator for small shops</h1>
 <p class="lead">tapquote is a small, free form for shops that make things to order. The customer picks what they want, sees the price change as they go, and sends the order to the shop on WhatsApp.</p>
 <p><a class="btn main" href="../editor.html">Make a form</a><a class="btn" href="../">See the samples</a></p>
 
@@ -38,10 +55,13 @@
 <li><b>Questions that depend on answers</b>Show the second tier only for a 2 kg cake. Hidden items are never charged.</li>
 <li><b>Dates the shop can take</b>Days of notice, how far ahead to book, weekly closed days and closed dates.</li>
 <li><b>Pictures on options</b>A small photo beside each choice, added in the editor and kept inside the form.</li>
+<li><b>Sold out, for now</b>Grey out a choice without deleting it, and bring it back later.</li>
+<li><b>Discount codes</b>An offer that counts only when the customer types its code.</li>
+<li><b>Start again</b>One button clears the form. A shop can also keep answers through a reload, in the customer's own tab.</li>
 <li><b>Send, copy or print</b>The order opens in WhatsApp ready to send. The customer always presses send.</li>
 <li><b>English and Hindi</b>Customers can switch. Other languages can be added in the config file. The Hindi still needs a native speaker's review.</li>
 <li><b>Indian number format</b>₹1,30,500 for rupees. Other currencies follow their own style.</li>
-<li><b>Nothing to run</b>One 54 KB file, no dependencies, no server, no account, no tracking.</li>
+<li><b>Nothing to run</b>One 63 KB file, no dependencies, no server, no account, no tracking.</li>
 </ul>
 
 <h2 id="try">Try it</h2>
@@ -72,13 +92,13 @@
 cd tapquote</code></pre></li>
 <li>Install the two tools used for building and testing. It ends with <code>found 0 vulnerabilities</code>.
 <pre><code>npm ci</code></pre></li>
-<li>Build the widget. It prints the file name and its size: <code>dist/tapquote.min.js  54.3 KB, 20.5 KB gzipped</code>.
+<li>Build the widget. It prints the file name and its size: <code>dist/tapquote.min.js  63.3 KB, 23.6 KB gzipped</code>.
 <pre><code>npm run build</code></pre></li>
 <li>Start the local server. It prints <code>http://127.0.0.1:4187/</code> and keeps running.
 <pre><code>npm run serve</code></pre></li>
 <li>Open <code>http://127.0.0.1:4187/</code> in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at <code>/editor.html</code> and these docs are at <code>/docs/</code>. There is nothing to sign in to.</li>
 </ol>
-<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 119</code> and <code>fail 0</code>.</p>
+<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 143</code> and <code>fail 0</code>.</p>
 <pre><code>npm test</code></pre>
 <p><b>Stop the server</b> by pressing Ctrl and C in the terminal where it is running.</p>
 <p>If port 4187 is taken, choose another one. The server then prints that address instead.</p>

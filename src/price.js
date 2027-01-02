@@ -8,7 +8,8 @@
 //   4. Minimum charge, if the result is below it
 //   5. Extras such as delivery, never multiplied or discounted
 //   6. Range, only if the shop marks the price as an estimate
-import { isRealDate, localToday, dateLimits } from './dates.js';
+import { isRealDate, todayIn, dateLimits } from './dates.js';
+import { cleanCode } from './validate.js';
 import { dec, add, sub, mul, cmp, isMultiple, toMinor, scale, percentOf, floorTo, ceilTo, currencyDigits, readNumber, toText, ZERO } from './money.js';
 
 const one = { n: 1n, s: 0 };
@@ -139,11 +140,13 @@ function rateCharge(p, units) {
 /**
  * Prices a set of answers. The config must have passed validate().
  * options.today is the date that date questions count from, as "2027-01-15".
- * It is the date on this device if left out.
+ * If left out, it is today in the shop's time zone, or on this device if the shop set none.
+ * options.code is a discount code the customer typed.
  * Money in the result is in whole minor units (paise, cents) as plain integers.
  */
 export function price(cfg, answers, options = {}) {
-  const today = isRealDate(options.today) ? options.today : localToday();
+  const today = isRealDate(options.today) ? options.today : todayIn(cfg.shop && cfg.shop.timeZone);
+  const typed = cleanCode(options.code);
   const digits = currencyDigits(cfg.currency);
   const money = (x) => toMinor(dec(x), digits);
   const given = answers || {};
@@ -157,7 +160,7 @@ export function price(cfg, answers, options = {}) {
     if (f.showIf && !test(f.showIf, values)) continue;
     const options = (f.type === 'box' ? f.items : f.options || []).filter((o) => !o.showIf || test(o.showIf, values));
     const raw = Object.prototype.hasOwnProperty.call(given, f.id) ? given[f.id] : undefined;
-    const v = read(f, raw, options, today);
+    const v = read(f, raw, options.filter((o) => !o.soldOut), today);
     values.set(f.id, v);
     fields.push({ field: f, options, value: v });
     if (v.problem) problems.push({ field: f.id, ...v.problem });
@@ -231,7 +234,9 @@ export function price(cfg, answers, options = {}) {
   const earned = (d, base) => !d.when
     || (d.when.subtotalAtLeast !== undefined ? base >= money(d.when.subtotalAtLeast)
       : values.has(d.when.field) && cmp(unitsOf(d.when.field), dec(d.when.atLeast)) >= 0);
-  const all = cfg.discounts || [];
+  // A discount with a code counts only once the customer types that code.
+  const all = (cfg.discounts || []).filter((d) => d.code === undefined || cleanCode(d.code) === typed);
+  const coded = typed ? all.find((d) => d.code !== undefined) : undefined;
   const pickAll = cfg.discountMode === 'all';
   // The best of the discounts already earned, valued on some subtotal.
   const bestAt = (base) => all.filter((d) => earned(d, subtotal)).reduce((b, d) => (!b || worth(d, base) > worth(b, base) ? d : b), null);
@@ -272,6 +277,9 @@ export function price(cfg, answers, options = {}) {
     }
   }
 
+  // What became of the code: not known, not earned yet, used, or beaten by a better discount.
+  const code = !typed ? null : { text: typed, state: !coded ? 'unknown' : lines.some((l) => l.discount === coded) ? 'used' : !earned(coded, subtotal) || subtotal === 0n ? 'waiting' : 'beaten' };
+
   // 4. Minimum charge
   let total = subtotal - discount;
   let floor = 0n;
@@ -302,7 +310,7 @@ export function price(cfg, answers, options = {}) {
   return {
     lines: lines.map((l) => ({ ...l, amount: Number(l.amount) })),
     subtotal: Number(subtotal), discount: Number(discount), total: Number(total),
-    low: Number(low), high: Number(high), estimate, next, fields, problems,
+    low: Number(low), high: Number(high), estimate, next, code, fields, problems,
     complete: problems.length === 0,
   };
 }

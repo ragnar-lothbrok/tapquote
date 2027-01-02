@@ -58,6 +58,8 @@ There is no lint or type-check step. The tests do not open a real browser, so ch
 | Path | What it is |
 | --- | --- |
 | `src/money.js` | Exact decimal maths and number formats |
+| `src/style.js` | How the form looks: till keys and the receipt, in light and dark |
+| `site/theme.css` | Colours, type and spacing shared by the samples page, the editor and the docs |
 | `src/dates.js` | Calendar dates and what a date question allows |
 | `src/validate.js` | Checks a config and writes the error messages |
 | `src/price.js` | Works out the price. No page, no language. |
@@ -122,7 +124,7 @@ One short line in the imperative, starting with a capital letter and with no ful
 - Prices still add up, and existing configs still give the same price. A change to a pricing rule needs a strong reason, because shops rely on it.
 - The form still works at phone width, from the keyboard, and in Hindi.
 - The docs match.
-- The size of the built file has not grown without a reason. It is 54 KB now.
+- The size of the built file has not grown without a reason. It is 63 KB now.
 
 ## Config format changes
 

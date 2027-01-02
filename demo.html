@@ -3,15 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sample form, tapquote</title>
+<title>Sample WhatsApp order form with live prices | tapquote</title>
+<meta name="description" content="Try a sample order form for a made-up shop. Choose options, watch the receipt print the price, and see the order message written for WhatsApp.">
+<link rel="canonical" href="https://ragnar-lothbrok.github.io/tapquote/demo.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tapquote">
+<meta property="og:title" content="Sample WhatsApp order form with live prices | tapquote">
+<meta property="og:description" content="Try a sample order form for a made-up shop. Choose options, watch the receipt print the price, and see the order message written for WhatsApp.">
+<meta property="og:url" content="https://ragnar-lothbrok.github.io/tapquote/demo.html">
+<meta property="og:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A cake order form beside a receipt printer that shows each choice, its price and the total">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sample WhatsApp order form with live prices | tapquote">
+<meta name="twitter:description" content="Try a sample order form for a made-up shop. Choose options, watch the receipt print the price, and see the order message written for WhatsApp.">
+<meta name="twitter:image" content="https://ragnar-lothbrok.github.io/tapquote/site/preview.png">
+<meta name="theme-color" content="#2a312f">
 <link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/theme.css">
 <link rel="stylesheet" href="site/site.css">
+<script src="site/theme.js"></script>
 </head>
 <body>
 <div class="page">
-<header class="nav"><b><a href="./">tapquote</a></b><a id="edit" href="editor.html">Edit this form</a></header>
-<main id="shop"></main>
-<p class="tip">A made-up shop with made-up prices. The phone number is not real.</p>
+<header class="nav"><b><a href="./">tapquote</a></b><a id="edit" href="editor.html">Edit this form</a><button type="button" class="switch" hidden>Dark</button></header>
+<main>
+<h1 class="small-title">Sample order form</h1>
+<div id="shop"></div>
+<p class="tip">A made-up shop with made-up prices. The phone number is not real. Choose options and the receipt adds them up. <a href="./">See the other samples</a>.</p>
+</main>
 </div>
 <script src="dist/tapquote.min.js"></script>
 <script src="site/demo.js"></script>

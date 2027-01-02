@@ -323,3 +323,37 @@ test('dates: without "today" the date on this device is used, and a bad "today" 
     assert.equal(price(day(), { d: local(tomorrow) }, options).complete, true);
   }
 });
+
+test('a sold-out option cannot be chosen, charged or counted', () => {
+  const c = config([choice('a', [opt('x', 100), opt('y', 200, { soldOut: true })], { required: true }),
+    { id: 'm', type: 'multi', label: 'm', options: [opt('p', 10), opt('q', 20, { soldOut: true })] },
+    { id: 'b', type: 'box', label: 'b', items: [opt('r', 5), opt('s', 7, { soldOut: true })] },
+    qty('n', { price: 1, showIf: { field: 'a', is: 'y' } })]);
+  const r = run(c, { a: 'y', m: ['p', 'q'], b: { r: '2', s: '3' }, n: '9' });
+  assert.equal(r.total, 1000 + 1000);
+  assert.deepEqual(r.problems, [{ field: 'a', code: 'required', n: undefined }], 'the customer is asked to choose again');
+  assert.equal(r.fields.some((x) => x.field.id === 'n'), false, 'a sold-out choice opens no further question');
+  assert.equal(r.fields[0].options.length, 2, 'it is still listed, so the form can show it as sold out');
+});
+
+test('a discount code counts only once it is typed, and the result says what became of it', () => {
+  const c = config([choice('a', [opt('x', 1000), opt('y', 100)], { default: 'x' })], { discounts: [{ percent: 5 }, { percent: 20, code: 'Diwali10', when: { subtotalAtLeast: 500 } }, { percent: 1, code: 'TINY' }] });
+  const at = (a, code) => { const r = price(c, { a }, { code }); return [r.total, r.code && r.code.state]; };
+  assert.deepEqual(validate(c).errors, []);
+  assert.deepEqual(at('x'), [95000, null]);
+  assert.deepEqual(at('x', ' diwali 10 '), [80000, 'used'], 'capitals and spaces do not matter');
+  assert.deepEqual(at('x', 'TINY'), [95000, 'beaten']);
+  assert.deepEqual(at('x', 'WRONG'), [95000, 'unknown']);
+  assert.deepEqual(at('y', 'DIWALI10'), [9500, 'waiting']);
+  assert.equal(price(c, { a: 'y' }).next, null, 'the form never hints at a code the customer has not typed');
+  assert.equal(price(c, { a: 'y' }, { code: 'DIWALI10' }).next.amount, 40000);
+  for (const odd of [null, {}, [], 7, '\u0000', 'x'.repeat(1e5)]) assert.equal(price(c, { a: 'x' }, { code: odd }).total, 95000);
+});
+
+test('today can be the date in the shop\'s own time zone', async () => {
+  const { todayIn } = await import('../src/dates.js');
+  const evening = new Date('2027-01-15T20:00:00Z');
+  assert.equal(todayIn('Asia/Kolkata', evening), '2027-01-16');
+  assert.equal(todayIn('America/New_York', evening), '2027-01-15');
+  assert.equal(todayIn(undefined), (await import('../src/dates.js')).localToday());
+});
