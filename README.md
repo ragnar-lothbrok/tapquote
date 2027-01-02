@@ -154,7 +154,7 @@ You need Git, and Node with npm: Node 20.19 or later in the 20 series, 22.13 or 
 
 5. Open `http://127.0.0.1:4187/` in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at `/editor.html` and the docs are at `/docs/`. There is nothing to sign in to.
 
-**Run the tests** in a second terminal, or after stopping the server. Near the end it should say `pass 143` and `fail 0`.
+**Run the tests** in a second terminal, or after stopping the server. Near the end it should say `pass 144` and `fail 0`.
 
 ```
 npm test
@@ -177,7 +177,7 @@ The [docs site](https://ragnar-lothbrok.github.io/tapquote/docs/) has the same r
 One script tag, no dependencies. The form is placed where the tag is, inside a shadow root, so your page's styles and the form's styles do not mix.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v0.2.0/dist/tapquote.min.js"
+<script src="https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v0.3.0/dist/tapquote.min.js"
         data-config="my-shop.json"></script>
 ```
 
@@ -311,7 +311,7 @@ Every question has `id`, `type` and `label`. It can also have `help`, `required`
 
 Every option and box item has `id` and `label`. It can also have `price`, `showIf`, `help`, which is a small note shown under its name, `image`, a small picture, and `"soldOut": true`, which shows it greyed out so that nobody can choose it. See [Pictures](#pictures).
 
-`soldOut`, `code`, `remember` and `timeZone` are newer than the published 0.2.0 script. Until the next version is tagged, use them with **Download a ready page**, or with your own copy of `dist/tapquote.min.js`. The editor does not give out code that would not work.
+`soldOut`, `code`, `remember` and `timeZone` came with version 0.3.0. An older script shows an error for a form that uses them, so change the version in the script address too.
 
 | Type | The customer | Settings |
 | --- | --- | --- |
@@ -459,8 +459,8 @@ These were chosen on the cautious side when dates and pictures were added in ver
 4. **The editor cuts every photo to a square of 200 pixels**, saved as a JPG at 80% quality, usually between 10,000 and 50,000 characters. The limits are 200,000 characters for one picture and 2,500,000 for a form.
 5. **Only options and box items can have a picture**, not questions or the form itself. Screen readers skip the picture, because the name is beside it.
 6. **Setting names:** `minDays`, `maxDays`, `closedDays` with `sun` to `sat`, `closedDates`, and `image`.
-7. **The new settings came with version 0.2.0.** Pages that load the 0.1.0 script do not know them and would show an error for a form that uses them. Forms already using 0.1.0 keep working as they are. The published 0.2.0 script shows the word "false" under every text question. It is fixed here, and the next version will carry the fix.
-8. **The receipt look is not in version 0.2.0 either.** The samples, the editor preview and the downloaded page already have it. Code copied from the editor loads the published 0.2.0 script, which still has the earlier plain look, until the next version is tagged. Shops that stay on `v0.2.0` keep their present look.
+7. **The new settings came with version 0.2.0.** Pages that load the 0.1.0 script do not know them and would show an error for a form that uses them. Forms already using 0.1.0 keep working as they are. The published 0.2.0 script shows the word "false" under every text question. Version 0.3.0 fixes it.
+8. **The receipt look came with version 0.3.0.** Shops whose pages load `v0.2.0` or `v0.1.0` keep the look they have until they change the version in the script address.
 9. **The new Hindi lines** for dates, sold-out options, codes and starting again were not written by a native speaker, like the rest of the Hindi.
 10. **Samples:** the cake sample now needs one day's notice, and the event sample seven days and at most a year ahead. No sample has pictures, because the project has no photos of its own.
 
@@ -584,7 +584,7 @@ Set-up is under [Run it locally](#run-it-locally) above. The tests use jsdom, wh
 
 ### Tests
 
-`npm test` runs all 143 tests in a few seconds. They cover every pricing rule and the order they apply in, rounding, config mistakes and their messages, the WhatsApp text, the built widget, the editor and the samples pages in a simulated browser, the local server, and that the docs and diagrams match the code. To run one group, name its file: `node --test test/price.test.js`. The widget and editor tests use the built file, so build first.
+`npm test` runs all 144 tests in a few seconds. They cover every pricing rule and the order they apply in, rounding, config mistakes and their messages, the WhatsApp text, the built widget, the editor and the samples pages in a simulated browser, the local server, and that the docs and diagrams match the code. To run one group, name its file: `node --test test/price.test.js`. The widget and editor tests use the built file, so build first.
 
 The tests do not open a real browser. Check changes by hand at phone width and at desktop width as well.
 
@@ -620,11 +620,11 @@ Changes are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the rules 
 
 ### Publishing a version
 
-The script address in this README and in the code the editor copies points to a version tag, so **that tag must exist or copied code will not load**. A copy of the published file is kept in `test/fixtures/`, and a test runs the copied code with it. [CHANGELOG.md](CHANGELOG.md) lists what is not released yet. The current one is `v0.2.0`. A form that uses a setting added in a later version needs that version's script, so a new setting always means a new version and a new tag.
+The script address in this README and in the code the editor copies points to a version tag, so **that tag must exist or copied code will not load**. A copy of the published file is kept in `test/fixtures/`, and a test runs the copied code with it. [CHANGELOG.md](CHANGELOG.md) lists what is not released yet. The current one is `v0.3.0`. A form that uses a setting added in a later version needs that version's script, so a new setting always means a new version and a new tag.
 
 1. Set the same version in `package.json`, `src/index.js`, `scripts/build.mjs` and the script address above.
-2. Run `npm run build` and `npm test`, commit, and push `main`.
-3. Create the tag and push it: `git tag v0.2.0`, then `git push origin v0.2.0`.
+2. Empty the `UNRELEASED` list in `site/editor.js`, run `npm run build`, copy the built file to `test/fixtures/` under its version, run `npm test`, and commit.
+3. Create the tag and push it together with `main`, so that the editor never points to a version that is not there: `git tag v0.3.0`, then `git push origin main v0.3.0`.
 4. Open the script address in a browser to check that it loads, and try the code from the editor on a test page.
 
 Do not move a tag once it is published, because shops may already be using it.

@@ -2,9 +2,9 @@
 
 What changed in each version, newest first. Copied embed code names a version, so a shop's form changes only when the shop changes that number.
 
-## Not released yet
+## 0.3.0
 
-These are on the samples page, in the editor and in downloaded pages. They are not in the published `v0.2.0` script.
+Forms made for 0.2.0 work without any change. To move a shop's page to this version, change `v0.2.0` to `v0.3.0` in its script address, or copy the code from the editor again.
 
 ### Added
 
@@ -22,7 +22,7 @@ These are on the samples page, in the editor and in downloaded pages. They are n
 
 ### Fixed
 
-- The word "false" no longer shows under every text question. This is in the published 0.2.0 script.
+- The word "false" no longer shows under every text question. Version 0.2.0 has this mistake.
 - The editor keeps work that has a mistake in it when the page is reloaded.
 - Undo in the editor includes typing.
 - The samples page, the demo page and the editor say so when a sample cannot be loaded.

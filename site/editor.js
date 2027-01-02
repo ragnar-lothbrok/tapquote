@@ -5,12 +5,9 @@ const CDN = `https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v${TapQuote.ve
 const KEY = 'tapquote-editor';
 const TEMPLATES = { cake: 'Cake', hamper: 'Gift hamper', painting: 'Home painting', event: 'Event package', website: 'Website project' };
 // Settings that the published script does not know yet. Code that loads it must not use them.
-// Empty this list when a new version is tagged.
+// Each entry is a name for the owner and a test on the form, such as 'discount codes': (c) => ...
+// It is empty when everything here is in the published version.
 const UNRELEASED = {
-  'sold-out options': (c) => c.fields.some((f) => [...(f.options || []), ...(f.items || [])].some((o) => 'soldOut' in o)),
-  'discount codes': (c) => (c.discounts || []).some((d) => 'code' in d),
-  'keeping answers after a reload': (c) => 'remember' in c,
-  'the shop\'s time zone': (c) => 'timeZone' in c.shop,
 };
 const ZONES = ['Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Dhaka', 'Asia/Colombo', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Australia/Sydney'];
 const TYPES = {

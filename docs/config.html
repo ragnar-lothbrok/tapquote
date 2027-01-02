@@ -83,7 +83,7 @@
 <tr><td><code>estimate</code></td><td></td><td><code>true</code> to label the price as an estimate, or <code>{ "below": 5, "above": 15, "roundTo": 100 }</code> to show a range: 5% under to 15% over, rounded to the nearest 100.</td></tr>
 </table></div>
 
-<p class="note"><code>timeZone</code>, <code>remember</code>, <code>soldOut</code> and <code>code</code> are newer than the published 0.2.0 script. Until the next version is tagged, they work in a ready page from the editor, or with your own copy of the script. The 0.2.0 script would show an error.</p>
+<p class="note"><code>timeZone</code>, <code>remember</code>, <code>soldOut</code> and <code>code</code> came with version 0.3.0. An older script shows an error for a form that uses them, so change the version in the script address too.</p>
 
 <h2 id="questions">Questions</h2>
 <p>Every question has <code>id</code>, <code>type</code> and <code>label</code>. It can also have <code>help</code> (a line of small text), <code>required</code> and <code>showIf</code>. An <code>id</code> starts with a letter and has only letters, digits, <code>-</code> and <code>_</code>.</p>
@@ -224,7 +224,7 @@ discount: "discount" is not a setting here. Did you mean "discounts"?
 fields[2].showIf.field: "size" comes later in the form. A condition can only look at earlier questions.</code></pre>
 <p>The editor shows the same messages as you type. From code, call <code>TapQuote.validate(config)</code>; see <a href="embed.html#validate">Embedding and API</a>.</p>
 </main>
-<footer>tapquote 0.2.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
+<footer>tapquote 0.3.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
 </div>
 </body>
 </html>

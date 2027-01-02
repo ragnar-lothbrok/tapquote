@@ -4,7 +4,7 @@ import { price, defaults } from './price.js';
 import { languages } from './words.js';
 
 export { mount, validate, price, defaults, languages, SAMPLE_NUMBER };
-export const version = '0.2.0';
+export const version = '0.3.0';
 
 // Used as a script tag, the form appears where the tag is. The config comes from:
 //   <script src="tapquote.min.js" data-config="my-shop.json"></script>   a file

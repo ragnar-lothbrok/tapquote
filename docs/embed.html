@@ -43,7 +43,7 @@
 
 <h2 id="tag">The script tag</h2>
 <p>The form appears where the tag is. Point it at a config file:</p>
-<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v0.2.0/dist/tapquote.min.js"
+<pre><code>&lt;script src="https://cdn.jsdelivr.net/gh/ragnar-lothbrok/tapquote@v0.3.0/dist/tapquote.min.js"
         data-config="my-shop.json"&gt;&lt;/script&gt;</code></pre>
 <p>Or put the config inside the tag, which is what the editor's copied code does. Write <code>&lt;</code> as <code>\u003c</code> inside it, so that no text can close the tag early.</p>
 <pre><code>&lt;script src="tapquote.min.js"&gt;
@@ -78,10 +78,10 @@ form.destroy();</code></pre>
 <tr><td><code>config</code></td><td>The config as an object, not as text.</td></tr>
 <tr><td><code>options.language</code></td><td>Language to start in. Without it, the config's <code>language</code>.</td></tr>
 <tr><td><code>options.today</code></td><td>The date that date questions count from, as <code>"2027-01-15"</code>. Leave it out to use today in the shop's <code>timeZone</code>, or on the customer's device if there is none. Useful in tests.</td></tr>
-<tr><td><code>options.answers</code></td><td>Answers to start from, such as <code>{ size: "one" }</code>. The shapes are in the table below. Anything that does not fit its question is ignored. Newer than the published 0.2.0 script.</td></tr>
+<tr><td><code>options.answers</code></td><td>Answers to start from, such as <code>{ size: "one" }</code>. The shapes are in the table below. Anything that does not fit its question is ignored. Needs version 0.3.0 or later.</td></tr>
 <tr><td><code>options.onchange</code></td><td>A function called with the result each time an answer changes.</td></tr>
 <tr><td><code>form.result()</code></td><td>The result for what is filled in so far, or <code>null</code> if the config is wrong or the order is too large to price.</td></tr>
-<tr><td><code>form.answers()</code></td><td>A copy of what the customer has filled in so far, in the same shapes. Newer than the published 0.2.0 script.</td></tr>
+<tr><td><code>form.answers()</code></td><td>A copy of what the customer has filled in so far, in the same shapes. Needs version 0.3.0 or later.</td></tr>
 <tr><td><code>form.update()</code></td><td>Shows a new config.</td></tr>
 <tr><td><code>form.destroy()</code></td><td>Removes the form.</td></tr>
 <tr><td><code>form.host</code></td><td>The element that holds the shadow root.</td></tr>
@@ -134,7 +134,7 @@ r.total / 100;  // 850</code></pre>
 <h2 id="other">Other values</h2>
 <div class="tw"><table>
 <tr><th>Name</th><th>Meaning</th></tr>
-<tr><td><code>TapQuote.version</code></td><td>The version, such as <code>"0.2.0"</code>.</td></tr>
+<tr><td><code>TapQuote.version</code></td><td>The version, such as <code>"0.3.0"</code>.</td></tr>
 <tr><td><code>TapQuote.languages</code></td><td>The built-in wording, by language code.</td></tr>
 <tr><td><code>TapQuote.SAMPLE_NUMBER</code></td><td>The made-up phone number the samples use. <code>validate</code> warns while a config still has it.</td></tr>
 </table></div>
@@ -148,7 +148,7 @@ r.total / 100;  // 850</code></pre>
 <li>Printing uses a small hidden frame with the order as plain text.</li>
 </ul>
 </main>
-<footer>tapquote 0.2.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
+<footer>tapquote 0.3.0. MIT licence. The shops and prices in the samples are made up. Not connected with or endorsed by WhatsApp.</footer>
 </div>
 </body>
 </html>

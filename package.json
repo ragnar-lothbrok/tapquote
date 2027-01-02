@@ -1,6 +1,6 @@
 {
   "name": "tapquote",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Free WhatsApp order form with an instant price calculator for small shops. One script tag, one JSON file, no server.",
   "keywords": [
