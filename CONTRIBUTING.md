@@ -8,7 +8,7 @@ By sending a change you agree that it is your own work and that it can be publis
 
 - **Review the Hindi.** It was not written by a native speaker. The words are in [`src/lang/hi.js`](src/lang/hi.js).
 - **Add a language.** Copy [`src/lang/en.js`](src/lang/en.js), translate it, and register it in [`src/words.js`](src/words.js). A test checks that every phrase is there with the same placeholders.
-- **Try it in Safari, Firefox or with a screen reader** and report what you find.
+- **Try it on a real iPhone or with a screen reader** and report what you find.
 - **Add a template** for a kind of shop that is not covered yet.
 
 ## What you need
@@ -70,6 +70,15 @@ There is no lint or type-check step. The tests do not open a real browser, so ch
 | `templates/` | The five sample configs |
 | `docs/` | The docs site: plain HTML and CSS, no build step |
 | `test/` | The tests |
+
+## Changing a diagram
+
+Each picture in `docs/diagrams/` is a pair: the `.drawio` file you edit, and the `.svg` file the README and docs show.
+
+1. Open the `.drawio` file in [draw.io](https://app.diagrams.net/) or its desktop app. In VS Code, a draw.io extension works too.
+2. Make the change and save it back to the same `.drawio` file.
+3. Export it as SVG over the `.svg` file with the same name. Keep the text as plain text: turn off **Formatted Text** for any new label.
+4. Run `npm test`. It fails if the two files have different words, or if the price example or the setting names no longer match the code.
 
 ## Rules the code follows
 

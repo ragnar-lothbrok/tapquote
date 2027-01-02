@@ -286,3 +286,19 @@ test('a picture from another website stops the form from showing at all', () => 
     assert.match(f.$('[role=alert]').textContent, /contact the shop directly/);
   }
 });
+
+test('no form ever shows a stray "false", "undefined", "null" or "NaN"', () => {
+  const every = config([
+    choice('a', [opt('x', 1), opt('y')]), { id: 'm', type: 'multi', label: 'm', options: [opt('p', 1)] }, qty('n'),
+    { id: 's', type: 'size', label: 's', price: 2 }, { id: 's2', type: 'size', label: 's2', price: 2, dimensions: true },
+    { id: 't', type: 'text', label: 't' }, { id: 'd', type: 'date', label: 'd' }, { id: 'b', type: 'box', label: 'b', items: [opt('tea', 5)] },
+  ]);
+  const shown = (root) => [...root.querySelectorAll('*')].flatMap((e) => [...e.childNodes]).filter((n) => n.nodeType === 3 && n.parentNode.localName !== 'style').map((n) => n.data.trim());
+  for (const cfg of [every, ...['cake', 'hamper', 'painting', 'event', 'website'].map(load)]) {
+    for (const language of ['en', 'hi']) {
+      page();
+      const f = mount(cfg, { language });
+      assert.deepEqual(shown(f.root).filter((t) => /^(false|true|undefined|null|NaN|\[object.*)$/.test(t)), [], `${JSON.stringify(cfg.title)} ${language}`);
+    }
+  }
+});

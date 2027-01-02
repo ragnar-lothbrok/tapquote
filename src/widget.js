@@ -20,7 +20,7 @@ function h(tag, props, ...kids) {
     else if (k === 'checked' || k === 'hidden') e[k] = v;
     else e.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat(9)) if (c !== null && c !== undefined && c !== '') e.append(c);
+  for (const c of kids.flat(9)) if (c !== null && c !== undefined && c !== '' && c !== false) e.append(c);
   return e;
 }
 

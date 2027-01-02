@@ -18,6 +18,9 @@ let undoStack = [];
 let openId = null;
 let timer;
 let unsaved = false;
+let settled = ''; // the form as it was after the last change, for undo
+let touching = null; // the box being used now
+let typingIn = null; // the box the latest undo step belongs to
 
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -48,12 +51,22 @@ function putText(o, k, val) {
 }
 const freshId = (prefix, used) => { let n = 1; while (used.includes(prefix + n)) n++; return prefix + n; };
 
-/** Call after typing in a box: updates the preview, not the editor. */
-function typed() { clearTimeout(timer); timer = setTimeout(check, 250); }
+const showUndo = () => { for (const b of document.querySelectorAll('.undo')) b.disabled = !undoStack.length; };
+function remember(json) {
+  undoStack.push(json);
+  if (undoStack.length > 50) undoStack.shift();
+}
+/** Call after typing in a box: updates the preview, not the editor. All typing in one box is one undo step. */
+function typed() {
+  const now = JSON.stringify(cfg);
+  if (now !== settled && (!typingIn || typingIn !== touching)) { remember(settled); typingIn = touching; showUndo(); }
+  settled = now;
+  clearTimeout(timer);
+  timer = setTimeout(check, 250);
+}
 /** Call to change the shape of the form: adds an undo step and redraws. */
 function change(fn, focus) {
-  undoStack.push(JSON.stringify(cfg));
-  if (undoStack.length > 50) undoStack.shift();
+  remember(JSON.stringify(cfg));
   fn();
   draw();
   if (focus) { const e = document.querySelector(focus); if (e) e.focus(); }
@@ -81,6 +94,7 @@ function check() {
   // Only touch the list when it changes, so screen readers do not repeat it.
   if ($('problems').dataset.key !== key) { $('problems').dataset.key = key; $('problems').replaceChildren(...all); }
   $('stale').hidden = errors.length === 0;
+  $('stale').textContent = form ? 'Showing the last version that worked. Fix the problems in the list to update it.' : 'The preview appears once the problems in the list are fixed.';
   if (!errors.length) {
     if (form) form.update(clone(cfg)); else form = TapQuote.mount($('preview'), clone(cfg));
   }
@@ -260,7 +274,11 @@ function pictureEditor(o, name) {
     type: 'file', accept: 'image/png,image/jpeg,image/webp',
     onchange: async () => {
       if (!file.files[0]) return;
-      try { const data = await shrink(file.files[0]); change(() => { o.image = data; }); } catch { toast('That picture could not be read. Try a JPG or PNG file.'); }
+      const before = cfg;
+      try {
+        const data = await shrink(file.files[0]);
+        if (cfg === before) change(() => { o.image = data; }); // the form may have been replaced while the photo was read
+      } catch { toast('That picture could not be read. Try a JPG or PNG file.'); }
     },
   });
   const typed = o.image && !o.image.startsWith('data:');
@@ -474,13 +492,16 @@ function draw() {
     if (v !== '' && !cfg.base) change(() => { cfg.base = { label: 'Starting charge', amount: Number(v) }; });
     else if (v === '' && cfg.base) change(() => { delete cfg.base; });
   });
-  for (const b of document.querySelectorAll('.undo')) b.disabled = !undoStack.length;
+  settled = JSON.stringify(cfg);
+  typingIn = null;
+  showUndo();
   check();
   window.scrollTo(0, y);
 }
 
 async function load(name) {
-  const next = await (await fetch(`templates/${name}.json`)).json();
+  let next;
+  try { next = await (await fetch(`templates/${name}.json`)).json(); } catch { toast('The sample could not be loaded. Check your connection and try again.'); return; }
   const go = () => { cfg = next; editLang = main(); openId = null; };
   if (cfg) change(go); else { go(); draw(); }
   if (form) form.update(clone(cfg), { reset: true });
@@ -492,15 +513,21 @@ const view = (v) => {
   $('v-show').setAttribute('aria-pressed', String(v === 'show'));
   window.scrollTo(0, 0);
 };
+for (const type of ['input', 'change']) document.addEventListener(type, (e) => { touching = e.target; }, true);
 $('v-edit').addEventListener('click', () => view('edit'));
 $('v-show').addEventListener('click', () => view('show'));
 for (const b of document.querySelectorAll('.undo')) b.addEventListener('click', () => { if (undoStack.length) { cfg = JSON.parse(undoStack.pop()); draw(); toast('Undone.'); } });
 $('restart').addEventListener('click', () => { if (check()) form.update(clone(cfg), { reset: true }); });
 
+/** Whether this editor can show a saved form. Mistakes are fine: they are listed for the owner to fix. */
+const canEdit = (c) => isObj(c) && isObj(c.shop) && Array.isArray(c.fields) && c.fields.length > 0
+  && c.fields.every((f) => isObj(f) && Object.prototype.hasOwnProperty.call(TYPES, f.type)
+    && (!['choice', 'multi', 'box'].includes(f.type) || (Array.isArray(f.type === 'box' ? f.items : f.options) && (f.items || f.options).every(isObj))));
+
 (async () => {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* start fresh */ }
-  if (!saved || TapQuote.validate(saved).errors.length) saved = null;
+  if (!canEdit(saved)) saved = null;
   const asked = new URLSearchParams(location.search).get('t');
   if (saved) { cfg = saved; editLang = main(); }
   if (Object.prototype.hasOwnProperty.call(TEMPLATES, asked)) await load(asked);

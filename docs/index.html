@@ -58,6 +58,12 @@
 </ol>
 <p>There is no server anywhere in this. tapquote never sees an order, and it cannot tell whether a message was sent.</p>
 
+<h2 id="how">How it fits together</h2>
+<p>Everything runs in the browser. The only thing that leaves it is the WhatsApp link the customer taps.</p>
+<p><a href="diagrams/architecture.svg"><img class="fig" src="diagrams/architecture.svg" width="1200" height="690" alt="The project on GitHub, the static file hosts, the shop owner's browser and the customer's browser, with arrows for what each one loads"></a></p>
+<p>A price is always worked out in this order:</p>
+<p><a href="diagrams/price-order.svg"><img class="fig" src="diagrams/price-order.svg" width="1000" height="620" alt="Six steps with an example: starting charge and answers, percentage changes, discounts, minimum charge, extras, and the estimate range"></a></p>
+
 <h2 id="local">Run it locally</h2>
 <p>You need Git, and Node with npm: Node 20.19 or later in the 20 series, 22.13 or later in the 22 series, or any version from 24. There is no database, no account and no settings file.</p>
 <ol>
@@ -72,7 +78,7 @@ cd tapquote</code></pre></li>
 <pre><code>npm run serve</code></pre></li>
 <li>Open <code>http://127.0.0.1:4187/</code> in a browser. You should see the samples page with the cake form and a total of ₹850. The editor is at <code>/editor.html</code> and these docs are at <code>/docs/</code>. There is nothing to sign in to.</li>
 </ol>
-<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 92</code> and <code>fail 0</code>.</p>
+<p><b>Run the tests</b> in a second terminal, or after stopping the server. Near the end it should say <code>pass 119</code> and <code>fail 0</code>.</p>
 <pre><code>npm test</code></pre>
 <p><b>Stop the server</b> by pressing Ctrl and C in the terminal where it is running.</p>
 <p>If port 4187 is taken, choose another one. The server then prints that address instead.</p>
@@ -85,13 +91,14 @@ cd tapquote</code></pre></li>
 <li>No payments, stock checks, tax invoices or saved orders. It does not know which dates are already booked; the shop lists its closed dates by hand.</li>
 <li>Customers cannot attach photos to the form. They can add them in the chat.</li>
 <li>Very long orders are shortened to fit a WhatsApp link. The total always stays, and Copy gives the full text.</li>
-<li>Tested in a Chromium browser. Not yet tested in Safari, Firefox or with a screen reader.</li>
+<li>Tested by hand in Chromium, Firefox and WebKit, which is the engine inside Safari. Not yet tested on a real iPhone, in Safari itself or with a screen reader.</li>
 </ul>
 
 <h2 id="next">Where next</h2>
 <ul>
 <li><a href="config.html">Config file</a>: every setting, price rule and limit.</li>
 <li><a href="embed.html">Embedding and API</a>: the script tag, the JavaScript functions, the result and the send event.</li>
+<li><a href="https://github.com/ragnar-lothbrok/tapquote#how-to-use-it">How to use it</a>: making a form step by step, and what to do if something goes wrong, in the README.</li>
 <li><a href="https://github.com/ragnar-lothbrok/tapquote#architecture-and-design">Architecture and design</a>: diagrams of the parts, the main flows and the data model, in the README.</li>
 <li><a href="https://github.com/ragnar-lothbrok/tapquote#readme">README</a> and <a href="https://github.com/ragnar-lothbrok/tapquote/blob/main/CONTRIBUTING.md">contribution guide</a> on GitHub.</li>
 </ul>

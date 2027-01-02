@@ -138,3 +138,72 @@ test('the README records the decisions and the samples use the date rules', () =
   assert.equal(JSON.parse(read('templates/cake.json')).fields.find((f) => f.type === 'date').minDays, 1);
   assert.equal(JSON.parse(read('templates/event.json')).fields.find((f) => f.type === 'date').minDays, 7);
 });
+
+// ---- Diagrams, pictures and links ----
+const DIAGRAMS = ['architecture', 'customer-flow', 'data-model', 'owner-flow', 'price-order'];
+const squash = (text) => text.replace(/\s+/g, '');
+const labels = (name) => [...new JSDOM(read(`docs/diagrams/${name}.drawio`), { contentType: 'text/xml' }).window.document.querySelectorAll('mxCell[value]')].map((c) => c.getAttribute('value')).filter(Boolean);
+
+test('every diagram has an editable file and a picture with the same words, and the README shows it', async () => {
+  const { readdirSync: list } = await import('node:fs');
+  assert.deepEqual(list('docs/diagrams').sort(), DIAGRAMS.flatMap((n) => [`${n}.drawio`, `${n}.svg`]));
+  const readme = read('README.md');
+  for (const name of DIAGRAMS) {
+    const svg = new JSDOM(read(`docs/diagrams/${name}.svg`), { contentType: 'image/svg+xml' }).window.document;
+    const words = squash(svg.documentElement.textContent);
+    assert.ok(labels(name).length > 5, name);
+    for (const l of labels(name)) for (const line of l.split('\n')) assert.ok(words.includes(squash(line)), `${name}.svg is missing "${line}". Export it again.`);
+    assert.equal(svg.querySelectorAll('script, foreignObject, image').length, 0, `${name}.svg should be plain shapes and text`);
+    assert.ok(readme.includes(`(docs/diagrams/${name}.svg)`), `README should show ${name}`);
+  }
+});
+
+test('the price example in the diagram is what the engine works out', async () => {
+  const { price } = await import('../src/price.js');
+  const cfg = {
+    tapquote: 1, title: 'T', shop: { name: 'S', whatsapp: '910000000000' }, currency: 'INR', base: { label: 'Start', amount: 200 },
+    fields: [
+      { id: 'n', type: 'quantity', label: 'Pieces', price: 30 },
+      { id: 'speed', type: 'choice', label: 'Speed', options: [{ id: 'express', label: 'Express', price: { multiply: 1.1 } }] },
+      { id: 'delivery', type: 'choice', label: 'Delivery', extra: true, options: [{ id: 'yes', label: 'Yes', price: 60 }] },
+    ],
+    discounts: [{ percent: 5, when: { subtotalAtLeast: 1000 } }], minimumCharge: 1500, estimate: { below: 10, above: 10, roundTo: 50 },
+  };
+  const r = price(cfg, { n: 60, speed: 'express', delivery: 'yes' });
+  let sum = 0;
+  const running = r.lines.map((l) => { sum += l.amount; return sum / 100; });
+  assert.deepEqual(running, [200, 2000, 2200, 2090, 2150]);
+  const rupees = (n) => `₹${n.toLocaleString('en-IN')}`;
+  const all = labels('price-order');
+  for (const n of [2000, 2200, 2090, 2150]) assert.ok(all.includes(rupees(n)), rupees(n));
+  assert.ok(all.includes(`${rupees(r.low / 100)} to ${rupees(r.high / 100)}`));
+});
+
+test('the data model diagram names every setting the checker accepts', () => {
+  const source = read('src/validate.js');
+  const words = labels('data-model').join(' ');
+  const lists = [/const TOP = \[(.*?)\];/s, /const COMMON = \[(.*?)\];/s, /const FIELD_KEYS = \{(.*?)\};/s].map((re) => re.exec(source)[1]).join();
+  for (const [, name] of lists.matchAll(/'(\w+)'/g)) assert.match(words, new RegExp(`\\b${name}\\b`), name);
+});
+
+test('the README: every link inside the project goes somewhere', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const file of ['README.md', 'CONTRIBUTING.md']) {
+    const anchors = (f) => [...read(f).matchAll(/^#+ (.+)$/gm)].map(([, h]) => h.toLowerCase().replace(/[^\p{L}\p{N}\- ]/gu, '').replace(/ /g, '-'));
+    for (const [, to] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^https?:/.test(to)) continue;
+      const [path, hash] = to.split('#');
+      assert.ok(!path || existsSync(path), `${file}: ${to}`);
+      if (hash) assert.ok(anchors(path || file).includes(hash), `${file}: ${to}`);
+    }
+  }
+});
+
+test('the how-to uses the names that are on the screen', () => {
+  const readme = read('README.md');
+  const how = readme.slice(readme.indexOf('## How to use it'), readme.indexOf('## Run it locally'));
+  const screen = ['site/editor.js', 'editor.html', 'src/lang/en.js'].map(read).join('\n');
+  const names = [...how.matchAll(/\*\*([^*]+?)\*\*/g)].map((m) => m[1]).filter((n) => !/\.$/.test(n));
+  assert.ok(names.length > 25);
+  for (const n of names) assert.ok(screen.toLowerCase().includes(n.toLowerCase()), `"${n}" is not on any screen`);
+});
